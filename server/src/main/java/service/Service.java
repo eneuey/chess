@@ -5,6 +5,7 @@ import dataaccess.*;
 import dataaccess.sql.SQLAuthDAO;
 import dataaccess.sql.SQLGameDAO;
 import dataaccess.sql.SQLUserDAO;
+import exception.DataAccessException;
 import model.*;
 import org.mindrot.jbcrypt.BCrypt;
 import result.*;
@@ -15,9 +16,9 @@ import java.util.Collection;
 import java.util.UUID;
 
 public class Service {
-    private UserDAO userStorage;
-    private GameDAO gameStorage;
-    private AuthDAO authStorage;
+    private final UserDAO userStorage;
+    private final GameDAO gameStorage;
+    private final AuthDAO authStorage;
     private int gameIDCounter = 0;
 
     public Service() {

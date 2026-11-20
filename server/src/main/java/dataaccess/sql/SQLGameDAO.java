@@ -1,7 +1,7 @@
 package dataaccess.sql;
 
 import chess.ChessGame;
-import dataaccess.DataAccessException;
+import exception.DataAccessException;
 import dataaccess.GameDAO;
 import model.GameData;
 import com.google.gson.Gson;

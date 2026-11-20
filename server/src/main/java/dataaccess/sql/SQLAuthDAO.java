@@ -1,7 +1,7 @@
 package dataaccess.sql;
 
 import dataaccess.AuthDAO;
-import dataaccess.DataAccessException;
+import exception.DataAccessException;
 import model.AuthData;
 
 import java.sql.Connection;

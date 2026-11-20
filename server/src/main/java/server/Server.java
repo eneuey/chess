@@ -1,6 +1,6 @@
 package server;
 
-import dataaccess.DataAccessException;
+import exception.DataAccessException;
 import dataaccess.sql.DatabaseManager;
 import io.javalin.*;
 
@@ -13,8 +13,8 @@ public class Server {
         try {
             DatabaseManager.createDatabase();
             DatabaseManager.createTables();
-        } catch (DataAccessException e) {
-            System.out.println(e.getCause().toString());
+        } catch (DataAccessException ex) {
+            System.out.println(ex.getCause().toString());
         }
         handler = new Handler();
         javalin = Javalin.create(config -> config.staticFiles.add("web"));

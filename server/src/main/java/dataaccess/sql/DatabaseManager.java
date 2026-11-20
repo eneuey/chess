@@ -1,6 +1,6 @@
 package dataaccess.sql;
 
-import dataaccess.DataAccessException;
+import exception.DataAccessException;
 
 import java.sql.*;
 import java.util.Properties;

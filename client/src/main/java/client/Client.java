@@ -164,6 +164,7 @@ public class Client {
         }
         return SET_TEXT_COLOR_BLUE + """
                 - help
+                - quit
                 - logout
                 - createGame <game name>
                 - listGames

@@ -5,7 +5,10 @@ import dataaccess.*;
 import dataaccess.sql.SQLAuthDAO;
 import dataaccess.sql.SQLGameDAO;
 import dataaccess.sql.SQLUserDAO;
+import exception.AlreadyTakenException;
+import exception.BadRequestException;
 import exception.DataAccessException;
+import exception.UnauthorizedException;
 import model.*;
 import org.mindrot.jbcrypt.BCrypt;
 import result.*;
@@ -26,57 +29,38 @@ public class Service {
         gameStorage = new SQLGameDAO();
         authStorage = new SQLAuthDAO();
     }
-    public Response clear() {
-        try {
-            userStorage.clear();
-            gameStorage.clear();
-            authStorage.clear();
-            return new Response(200, new Result(null));
-        } catch(DataAccessException e) {
-            return new Response(500, new Result(e.getMessage()));
-        }
+
+    public void clear() throws Exception {
+        userStorage.clear();
+        gameStorage.clear();
+        authStorage.clear();
     }
-    public Response register(RegisterRequest request) {
-        try {
-            String username = request.username();
-            if (username == null || request.email() == null || request.password() == null) {
-                return new Response(400, new Result("Error: bad request"));
-            }
-            if(userStorage.getUser(username) != null) {
-                return new Response(403, new Result("Error: already taken"));
-            }
-            String hashedPassword = BCrypt.hashpw(request.password(), BCrypt.gensalt());
-            UserData userData = new UserData(username, hashedPassword ,request.email());
-            userStorage.createUser(userData);
-            String authToken = generateAuthToken();
-            AuthData authData = new AuthData(authToken, request.username());
-            authStorage.createAuth(authData);
-            return new Response(200, new ResultUsernameAndAuth(null, username, authToken));
-        } catch(DataAccessException e) {
-            return new Response(500, new Result(e.getMessage()));
-        }
+
+    public Result register(RegisterRequest request) throws Exception {
+        String username = request.username();
+        assertNotNull(username, request.email(), request.password());
+        assertUsernameAvailable(username);
+        String hashedPassword = BCrypt.hashpw(request.password(), BCrypt.gensalt());
+        UserData userData = new UserData(username, hashedPassword ,request.email());
+        userStorage.createUser(userData);
+        String authToken = generateAuthToken();
+        AuthData authData = new AuthData(authToken, request.username());
+        authStorage.createAuth(authData);
+        return new AuthenticationResult(username, authToken);
     }
-    public Response login(LoginRequest request) {
-        try {
-            String username = request.username();
-            if (username == null || request.password() == null) {
-                return new Response(400, new Result("Error: bad request"));
-            }
-            UserData userdata = userStorage.getUser(username);
-            if(userdata == null) {
-                return new Response(401, new Result("Error: unauthorized"));
-            }
-            if(!BCrypt.checkpw(request.password(), userdata.password())) {
-                return new Response(401, new Result("Error: unauthorized"));
-            }
-            String authToken = generateAuthToken();
-            AuthData authData = new AuthData(authToken, username);
-            authStorage.createAuth(authData);
-            return new Response(200, new ResultUsernameAndAuth(null, username, authToken));
-        } catch(DataAccessException e) {
-            return new Response(500, new Result(e.getMessage()));
-        }
+
+    public Result login(LoginRequest request) throws Exception {
+        String username = request.username();
+        assertNotNull(username, request.password());
+        UserData userdata = userStorage.getUser(username);
+        assertDataExists(userdata);
+        assertCorrectPassword(request.password(), userdata.password());
+        String authToken = generateAuthToken();
+        AuthData authData = new AuthData(authToken, username);
+        authStorage.createAuth(authData);
+        return new AuthenticationResult(username, authToken);
     }
+
     public Response logout(String authToken) {
         try {
             if(authStorage.getAuth(authToken) == null) {
@@ -88,6 +72,7 @@ public class Service {
             return new Response(500, new Result(e.getMessage()));
         }
     }
+
     public Response listGames(String authToken) {
         try {
             if(authStorage.getAuth(authToken) == null) {
@@ -99,6 +84,7 @@ public class Service {
             return new Response(500, new Result(e.getMessage()));
         }
     }
+
     public Response createGame(CreateGameRequest request, String authToken) {
         try {
             String gameName = request.gameName();
@@ -115,6 +101,7 @@ public class Service {
             return new Response(500, new Result(e.getMessage()));
         }
     }
+
     public Response joinGame(JoinGameRequest request, String authToken) {
         try {
             ChessGame.TeamColor playerColor = request.playerColor();
@@ -154,6 +141,7 @@ public class Service {
             return new Response(500, new Result(e.getMessage()));
         }
     }
+
     private Collection<GameDataResponse> convertGameDataToGameDataResponse(Collection<GameData> gameDataList) {
         Collection<GameDataResponse> output = new ArrayList<>();
         for(GameData gameData : gameDataList) {
@@ -161,11 +149,40 @@ public class Service {
         }
         return output;
     }
+
     private String generateAuthToken() {
         return UUID.randomUUID().toString();
     }
+
     private int generateGameID() {
         gameIDCounter++;
         return gameIDCounter;
     }
+
+    private void assertNotNull(String... inputs) throws Exception {
+        for(String input : inputs) {
+            if(input == null) {
+                throw new BadRequestException("bad request");
+            }
+        }
+    }
+
+    private void assertUsernameAvailable(String username) throws Exception {
+        if(userStorage.getUser(username) != null) {
+            throw new AlreadyTakenException("already taken");
+        }
+    }
+
+    private <T> void assertDataExists(T data) {
+        if(data == null) {
+            throw new UnauthorizedException("unauthorized");
+        }
+    }
+
+    private void assertCorrectPassword(String inputPassword, String storedPassword) {
+        if(!BCrypt.checkpw(inputPassword, storedPassword)) {
+            throw new UnauthorizedException("unauthorized");
+        }
+    }
+
 }

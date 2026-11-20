@@ -1,10 +1,10 @@
 package result;
 
-public class ResultUsernameAndAuth extends Result {
+public class AuthenticationResult extends Result {
     private final String username;
     private final String authToken;
-    public ResultUsernameAndAuth(String message, String username, String authToken) {
-        super(message);
+    public AuthenticationResult(String username, String authToken) {
+        super(null);
         this.username = username;
         this.authToken = authToken;
     }

@@ -1,11 +1,9 @@
 package client;
 
-import chess.ChessGame;
 import client.exception.ResponseException;
 import com.google.gson.Gson;
 import model.GameDataResponse;
 import result.*;
-import ui.EscapeSequences;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -36,7 +34,7 @@ public class ServerFacade {
                 "password", password,
                 "email", email));
         String jsonResponseBody = makePostRequest(jsonRequestBody, "user");
-        authToken = deserializeJsonBody(jsonResponseBody, ResultUsernameAndAuth.class).getAuthToken();
+        authToken = deserializeJsonBody(jsonResponseBody, AuthenticationResult.class).getAuthToken();
     }
 
     public void login(String username, String password) throws ResponseException {
@@ -44,7 +42,7 @@ public class ServerFacade {
                 "username", username,
                 "password", password));
         String jsonResponseBody = makePostRequest(jsonRequestBody, "session");
-        authToken = deserializeJsonBody(jsonResponseBody, ResultUsernameAndAuth.class).getAuthToken();
+        authToken = deserializeJsonBody(jsonResponseBody, AuthenticationResult.class).getAuthToken();
     }
 
     public void logout() throws ResponseException {

@@ -2,8 +2,8 @@ package result;
 
 public class CreateGameResult extends Result {
     private final int gameID;
-    public CreateGameResult(String message, int gameID) {
-        super(message);
+    public CreateGameResult(int gameID) {
+        super(null);
         this.gameID = gameID;
     }
     public int getGameID() {

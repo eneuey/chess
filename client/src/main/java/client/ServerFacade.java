@@ -34,7 +34,7 @@ public class ServerFacade {
                 "password", password,
                 "email", email));
         String jsonResponseBody = makePostRequest(jsonRequestBody, "user");
-        authToken = deserializeJsonBody(jsonResponseBody, AuthenticationResult.class).getAuthToken();
+        authToken = gson.fromJson(jsonResponseBody, AuthenticationResult.class).getAuthToken();
     }
 
     public void login(String username, String password) throws ResponseException {
@@ -42,7 +42,7 @@ public class ServerFacade {
                 "username", username,
                 "password", password));
         String jsonResponseBody = makePostRequest(jsonRequestBody, "session");
-        authToken = deserializeJsonBody(jsonResponseBody, AuthenticationResult.class).getAuthToken();
+        authToken = gson.fromJson(jsonResponseBody, AuthenticationResult.class).getAuthToken();
     }
 
     public void logout() throws ResponseException {
@@ -67,7 +67,7 @@ public class ServerFacade {
                 .GET()
                 .build();
         HttpResponse<String> response = sendHTTPRequest(request);
-        ArrayList<GameDataResponse> games = (ArrayList<GameDataResponse>)deserializeJsonBody(response.body(), ResultListGames.class).getGames();
+        ArrayList<GameDataResponse> games = (ArrayList<GameDataResponse>)gson.fromJson(response.body(), ListGamesResult.class).getGames();
         if(!games.isEmpty()) {
             return createGameList(games);
         }
@@ -145,10 +145,6 @@ public class ServerFacade {
         if(statusCode != 200) {
             throw new ResponseException(ResponseException.Code.ServerError, deserializeErrorMessage(jsonBody));
         }
-    }
-
-    private <T> T deserializeJsonBody(String jsonBody, Class<T> responseType) {
-        return gson.fromJson(jsonBody, responseType);
     }
 
     private String deserializeErrorMessage(String jsonBody) {

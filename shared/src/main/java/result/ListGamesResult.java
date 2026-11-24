@@ -4,10 +4,10 @@ import model.GameDataResponse;
 
 import java.util.Collection;
 
-public class ResultListGames extends Result {
+public class ListGamesResult extends Result {
     Collection<GameDataResponse> games;
-    public ResultListGames(String message, Collection<GameDataResponse> games) {
-        super(message);
+    public ListGamesResult(Collection<GameDataResponse> games) {
+        super(null);
         this.games = games;
     }
     public Collection<GameDataResponse> getGames() {

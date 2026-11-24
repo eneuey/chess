@@ -2,13 +2,8 @@ package service;
 
 import chess.ChessGame;
 import dataaccess.*;
-import dataaccess.sql.SQLAuthDAO;
-import dataaccess.sql.SQLGameDAO;
-import dataaccess.sql.SQLUserDAO;
-import exception.AlreadyTakenException;
-import exception.BadRequestException;
-import exception.DataAccessException;
-import exception.UnauthorizedException;
+import dataaccess.sql.*;
+import exception.*;
 import model.*;
 import org.mindrot.jbcrypt.BCrypt;
 import result.*;
@@ -22,12 +17,13 @@ public class Service {
     private final UserDAO userStorage;
     private final GameDAO gameStorage;
     private final AuthDAO authStorage;
-    private int gameIDCounter = 0;
+    private int gameIDCounter;
 
     public Service() {
         userStorage = new SQLUserDAO();
         gameStorage = new SQLGameDAO();
         authStorage = new SQLAuthDAO();
+        gameIDCounter = 0;
     }
 
     public void clear() throws Exception {
@@ -41,105 +37,68 @@ public class Service {
         assertNotNull(username, request.email(), request.password());
         assertUsernameAvailable(username);
         String hashedPassword = BCrypt.hashpw(request.password(), BCrypt.gensalt());
-        UserData userData = new UserData(username, hashedPassword ,request.email());
-        userStorage.createUser(userData);
+        userStorage.createUser(new UserData(username, hashedPassword, request.email()));
         String authToken = generateAuthToken();
-        AuthData authData = new AuthData(authToken, request.username());
-        authStorage.createAuth(authData);
+        authStorage.createAuth(new AuthData(authToken, request.username()));
         return new AuthenticationResult(username, authToken);
     }
 
     public Result login(LoginRequest request) throws Exception {
         String username = request.username();
         assertNotNull(username, request.password());
-        UserData userdata = userStorage.getUser(username);
-        assertDataExists(userdata);
-        assertCorrectPassword(request.password(), userdata.password());
+        assertUserExists(username);
+        assertCorrectPassword(request.password(), userStorage.getUser(username).password());
         String authToken = generateAuthToken();
-        AuthData authData = new AuthData(authToken, username);
-        authStorage.createAuth(authData);
+        authStorage.createAuth(new AuthData(authToken, username));
         return new AuthenticationResult(username, authToken);
     }
 
-    public Response logout(String authToken) {
-        try {
-            if(authStorage.getAuth(authToken) == null) {
-                return new Response(401, new Result("Error: unauthorized"));
-            }
-            authStorage.deleteAuth(authToken);
-            return new Response(200, new Result(null));
-        } catch(DataAccessException e) {
-            return new Response(500, new Result(e.getMessage()));
-        }
+    public void logout(String authToken) throws Exception {
+        assertValidAuth(authToken);
+        authStorage.deleteAuth(authToken);
     }
 
-    public Response listGames(String authToken) {
-        try {
-            if(authStorage.getAuth(authToken) == null) {
-                return new Response(401, new Result("Error: unauthorized"));
-            }
-            Collection<GameDataResponse> gameList = convertGameDataToGameDataResponse(gameStorage.listGames());
-            return new Response(200, new ResultListGames(null, gameList));
-        } catch(DataAccessException e) {
-            return new Response(500, new Result(e.getMessage()));
-        }
+    public Result listGames(String authToken) throws Exception {
+        assertValidAuth(authToken);
+        Collection<GameDataResponse> gameList = convertGameDataToGameDataResponse(gameStorage.listGames());
+        return new ListGamesResult(gameList);
     }
 
-    public Response createGame(CreateGameRequest request, String authToken) {
-        try {
-            String gameName = request.gameName();
-            if(gameName == null) {
-                return new Response(400, new Result("Error: bad request"));
-            }
-            if(authStorage.getAuth(authToken) == null) {
-                return new Response(401, new Result("Error: unauthorized"));
-            }
-            GameData gameData = new GameData(generateGameID(),null, null, gameName, new ChessGame());
-            gameStorage.createGame(gameData);
-            return new Response(200, new CreateGameResult(null, gameIDCounter));
-        } catch(DataAccessException e) {
-            return new Response(500, new Result(e.getMessage()));
-        }
+    public Result createGame(CreateGameRequest request, String authToken) throws Exception {
+        String gameName = request.gameName();
+        assertNotNull(gameName);
+        assertValidAuth(authToken);
+        GameData gameData = new GameData(generateGameID(),null, null, gameName, new ChessGame());
+        gameStorage.createGame(gameData);
+        return new CreateGameResult(gameIDCounter);
     }
 
-    public Response joinGame(JoinGameRequest request, String authToken) {
-        try {
-            ChessGame.TeamColor playerColor = request.playerColor();
-            int gameID = request.gameID();
-            GameData gameData = gameStorage.getGame(gameID);
-            if(gameID == 0 || playerColor == null || authToken == null || gameData == null) {
-                return new Response(400, new Result("Error: bad request"));
-            }
-            AuthData authData = authStorage.getAuth(authToken);
-            if(authData == null) {
-                return new Response(401, new Result("Error: unauthorized"));
-            }
-            String username = authData.username();
-            if(playerColor == ChessGame.TeamColor.WHITE) {
-                if(gameData.whiteUsername() != null) {
-                    return new Response(403, new Result("Error: already taken"));
-                }
-                else {
-                    GameData updatedGameData = new GameData(gameData.gameID(), username,
-                            gameData.blackUsername(), gameData.gameName(), gameData.game());
-                    gameStorage.updateGame(gameData.gameID(), updatedGameData);
-                    return new Response(200, new Result(null));
-                }
-            }
-            else {
-                if(gameData.blackUsername() != null) {
-                    return new Response(403, new Result("Error: already taken"));
-                }
-                else {
-                    GameData updatedGameData = new GameData(gameData.gameID(), gameData.whiteUsername(),
-                            username, gameData.gameName(), gameData.game());
-                    gameStorage.updateGame(gameData.gameID(), updatedGameData);
-                    return new Response(200, new Result(null));
-                }
-            }
-        } catch(DataAccessException e) {
-            return new Response(500, new Result(e.getMessage()));
+    public void joinGame(JoinGameRequest request, String authToken) throws Exception {
+        ChessGame.TeamColor playerColor = request.playerColor();
+        int gameID = request.gameID();
+        GameData gameData = gameStorage.getGame(gameID);
+        assertValidGameID(gameID);
+        assertDataNotNull(playerColor);
+        assertValidAuth(authToken);
+        String username = authStorage.getAuth(authToken).username();
+        addPlayerToGame(gameData, username, playerColor);
+    }
+
+    private void addPlayerToGame(GameData gameData, String username, ChessGame.TeamColor playerColor) throws Exception {
+        boolean joiningAsWhite = playerColor == ChessGame.TeamColor.WHITE;
+        String playerAssignedToDesiredColor = joiningAsWhite
+                ? gameData.whiteUsername()
+                : gameData.blackUsername();
+        if (playerAssignedToDesiredColor != null) {
+            throw new AlreadyTakenException();
         }
+        GameData updatedGameData = new GameData(
+                gameData.gameID(),
+                joiningAsWhite ? username : gameData.whiteUsername(),
+                joiningAsWhite ? gameData.blackUsername() : username,
+                gameData.gameName(),
+                gameData.game());
+        gameStorage.updateGame(gameData.gameID(), updatedGameData);
     }
 
     private Collection<GameDataResponse> convertGameDataToGameDataResponse(Collection<GameData> gameDataList) {
@@ -162,26 +121,44 @@ public class Service {
     private void assertNotNull(String... inputs) throws Exception {
         for(String input : inputs) {
             if(input == null) {
-                throw new BadRequestException("bad request");
+                throw new BadRequestException();
             }
         }
     }
 
     private void assertUsernameAvailable(String username) throws Exception {
         if(userStorage.getUser(username) != null) {
-            throw new AlreadyTakenException("already taken");
+            throw new AlreadyTakenException();
         }
     }
 
-    private <T> void assertDataExists(T data) {
+    private <T> void assertDataNotNull(T data) throws Exception {
         if(data == null) {
-            throw new UnauthorizedException("unauthorized");
+            throw new BadRequestException();
+        }
+    }
+
+    private void assertValidGameID(int gameID) throws Exception {
+        if(gameID == 0) {
+            throw new BadRequestException();
+        }
+    }
+
+    private void assertValidAuth(String authToken) throws Exception {
+        if(authStorage.getAuth(authToken) == null) {
+            throw new UnauthorizedException();
+        }
+    }
+
+    private void assertUserExists(String username) throws Exception {
+        if(userStorage.getUser(username) == null) {
+            throw new UnauthorizedException();
         }
     }
 
     private void assertCorrectPassword(String inputPassword, String storedPassword) {
         if(!BCrypt.checkpw(inputPassword, storedPassword)) {
-            throw new UnauthorizedException("unauthorized");
+            throw new UnauthorizedException();
         }
     }
 

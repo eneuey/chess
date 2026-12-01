@@ -1,14 +1,14 @@
-package websocket;
+package client;
 
 import client.exception.ResponseException;
 import jakarta.websocket.*;
 
 import java.net.URI;
 
-public class WebSocketFacade extends Endpoint {
+public class WebSocketCommunicator extends Endpoint {
     Session session;
 
-    public WebSocketFacade(String url) throws ResponseException {
+    public WebSocketCommunicator(String url) throws ResponseException {
         try {
             url = url.replace("http", "ws");
             URI webSocketURI = new URI(url + "/ws");
@@ -16,7 +16,7 @@ public class WebSocketFacade extends Endpoint {
             this.session = container.connectToServer(this, webSocketURI);
             this.session.addMessageHandler(new MessageHandler.Whole<String>() {
                 public void onMessage(String message) {
-                    System.out.println(message);
+                    System.out.print(message);
                 }
             });
         } catch(Exception ex) {

@@ -15,7 +15,7 @@ public class SQLAuthDAO implements AuthDAO {
              PreparedStatement preparedStatement = conn.prepareStatement("TRUNCATE TABLE auth")) {
             preparedStatement.executeUpdate();
         } catch (SQLException ex) {
-            throw new DataAccessException("Error: failed to clear", ex);
+            throw new DataAccessException("failed to clear", ex);
         }
     }
     public void createAuth(AuthData authData) throws DataAccessException {
@@ -27,7 +27,7 @@ public class SQLAuthDAO implements AuthDAO {
             preparedStatement.setString(2, authToken);
             preparedStatement.executeUpdate();
         } catch (SQLException ex) {
-            throw new DataAccessException("Error: failed to create auth", ex);
+            throw new DataAccessException("failed to create auth", ex);
         }
     }
     public AuthData getAuth(String authToken) throws DataAccessException {
@@ -44,7 +44,7 @@ public class SQLAuthDAO implements AuthDAO {
                 }
             }
         } catch (SQLException ex) {
-            throw new DataAccessException("Error: failed to get auth", ex);
+            throw new DataAccessException("failed to get auth", ex);
         }
     }
     public void deleteAuth(String authToken) throws DataAccessException {
@@ -53,7 +53,7 @@ public class SQLAuthDAO implements AuthDAO {
             preparedStatement.setString(1, authToken);
             preparedStatement.executeUpdate();
         } catch (SQLException ex) {
-            throw new DataAccessException("Error: failed to delete auth", ex);
+            throw new DataAccessException("failed to delete auth", ex);
         }
     }
 }

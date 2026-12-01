@@ -14,14 +14,14 @@ import java.net.http.HttpResponse;
 public class ServerFacadeTests {
 
     private static Server server;
-    private static ServerFacade facade;
+    private static HttpCommunicator facade;
     private static int port;
 
     @BeforeAll
     public static void init() {
         server = new Server();
         port = server.run(0);
-        facade = new ServerFacade("http://localhost:" + port);
+        facade = new HttpCommunicator("http://localhost:" + port);
         System.out.println("Started test HTTP server on " + port);
         clear();
     }

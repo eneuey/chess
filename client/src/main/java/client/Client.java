@@ -2,7 +2,6 @@ package client;
 
 import chess.*;
 import client.exception.ResponseException;
-import ui.EscapeSequences;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -122,7 +121,7 @@ public class Client {
             while(!result.equals("exit")) {
                 System.out.print("Type \"exit\" to leave game: ");
                 result = scanner.nextLine();
-                server.testWS(result);
+                server.testWebSockets(result);
             }
             return "";
         }

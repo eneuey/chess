@@ -9,11 +9,11 @@ import result.Result;
 import server.request.*;
 import service.*;
 
-public class Handler {
+public class HttpHandler {
     private final Service service;
     private final Gson gson;
 
-    public Handler() {
+    public HttpHandler() {
         service = new Service();
         gson = new Gson();
     }

@@ -14,7 +14,7 @@ public class ClientMain {
             new Client(serverUrl).run();
 
         } catch (Throwable ex) {
-            System.out.printf(EscapeSequences.generateErrorText("Unable to start server: %s%n"), ex.getMessage());
+            System.out.printf(EscapeSequences.generateErrorText("Unable to start client: %s%n"), ex.getMessage());
         }
     }
 }

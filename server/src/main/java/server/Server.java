@@ -7,7 +7,7 @@ import io.javalin.*;
 public class Server {
 
     private final Javalin javalin;
-    private final Handler handler;
+    private final HttpHandler httpHandler;
 
     public Server() {
         try {
@@ -16,15 +16,23 @@ public class Server {
         } catch (DataAccessException ex) {
             System.out.println(ex.getCause().toString());
         }
-        handler = new Handler();
+        httpHandler = new HttpHandler();
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
-        javalin.delete("/db", handler::clear);
-        javalin.post("/user", handler::register);
-        javalin.post("/session", handler::login);
-        javalin.delete("/session", handler::logout);
-        javalin.get("/game", handler::listGames);
-        javalin.post("/game", handler::createGame);
-        javalin.put("/game", handler::joinGame);
+        javalin.delete("/db", httpHandler::clear);
+        javalin.post("/user", httpHandler::register);
+        javalin.post("/session", httpHandler::login);
+        javalin.delete("/session", httpHandler::logout);
+        javalin.get("/game", httpHandler::listGames);
+        javalin.post("/game", httpHandler::createGame);
+        javalin.put("/game", httpHandler::joinGame);
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(ctx -> {
+                ctx.enableAutomaticPings();
+                System.out.println("WebSocket connected");
+            });
+            ws.onMessage(ctx -> ctx.send("WebSocket response: " + ctx.message()));
+            ws.onClose(ctx -> System.out.println("WebSocket closed"));
+        });
     }
 
     public int run(int desiredPort) {

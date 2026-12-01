@@ -122,6 +122,7 @@ public class Client {
             while(!result.equals("exit")) {
                 System.out.print("Type \"exit\" to leave game: ");
                 result = scanner.nextLine();
+                server.testWS(result);
             }
             return "";
         }

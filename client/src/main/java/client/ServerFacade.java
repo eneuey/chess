@@ -4,6 +4,7 @@ import client.exception.ResponseException;
 import com.google.gson.Gson;
 import model.GameDataResponse;
 import result.*;
+import websocket.WebSocketFacade;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,9 +21,12 @@ public class ServerFacade {
     private String authToken;
     private HashMap<Integer, Integer> currentGames;
 
+    private final WebSocketFacade ws;
+
     public ServerFacade(String serverURL) {
         this.serverURL = serverURL;
         client = HttpClient.newHttpClient();
+        ws = new WebSocketFacade(serverURL);
         gson = new Gson();
         currentGames = new HashMap<>();
         authToken = "";
@@ -115,6 +119,10 @@ public class ServerFacade {
             throw new ResponseException(ResponseException.Code.ClientError,
                     String.format("No game number %d exists", gameListOrder));
         }
+    }
+
+    public void testWS(String message) throws ResponseException {
+        ws.send(message);
     }
 
     private String makePostRequest(String jsonBody, String path) {

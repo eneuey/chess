@@ -8,6 +8,7 @@ public class Server {
 
     private final Javalin javalin;
     private final HttpHandler httpHandler;
+    private final WebSocketHandler webSocketHandler;
 
     public Server() {
         try {
@@ -17,6 +18,7 @@ public class Server {
             System.out.println(ex.getCause().toString());
         }
         httpHandler = new HttpHandler();
+        webSocketHandler = new WebSocketHandler();
         javalin = Javalin.create(config -> config.staticFiles.add("web"));
         javalin.delete("/db", httpHandler::clear);
         javalin.post("/user", httpHandler::register);
@@ -26,12 +28,9 @@ public class Server {
         javalin.post("/game", httpHandler::createGame);
         javalin.put("/game", httpHandler::joinGame);
         javalin.ws("/ws", ws -> {
-            ws.onConnect(ctx -> {
-                ctx.enableAutomaticPings();
-                System.out.println("WebSocket connected");
-            });
-            ws.onMessage(ctx -> ctx.send("WebSocket response: " + ctx.message()));
-            ws.onClose(ctx -> System.out.println("WebSocket closed"));
+            ws.onConnect(webSocketHandler);
+            ws.onMessage(webSocketHandler);
+            ws.onClose(webSocketHandler);
         });
     }
 

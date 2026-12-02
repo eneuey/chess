@@ -47,13 +47,18 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String authToken = userGameCommand.getAuthToken();
         Integer gameID = userGameCommand.getGameID();
         try {
-            activeGames.computeIfAbsent(gameID, k -> new ArrayList<>()).add(ctx);
             ChessGame.TeamColor playerColor = service.getPlayerColor(gameID, authToken);
             ChessGame game = service.getGame(gameID);
             LoadGameMessage serverMessage = new LoadGameMessage(game, playerColor);
             ctx.send(gson.toJson(serverMessage));
+            if(activeGames.containsKey(gameID) && !activeGames.get(gameID).contains(ctx)) {
+                //TODO: send notification message to all clients
+            }
+            else {
+                activeGames.computeIfAbsent(gameID, k -> new ArrayList<>()).add(ctx);
+            }
         } catch (Exception ex) {
-
+            // TODO: send error message
         }
     }
 

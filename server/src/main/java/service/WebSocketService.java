@@ -29,21 +29,13 @@ public class WebSocketService {
     }
 
     public ChessGame.TeamColor getPlayerColor(int gameID, String authToken) throws Exception{
-        assertValidAuth(authToken);
         String username = authStorage.getAuth(authToken).username();
         GameData gameData = gameStorage.getGame(gameID);
-        if(gameData.whiteUsername().equals(username)) {
+        if(Objects.equals(gameData.blackUsername(), username)) {
+            return ChessGame.TeamColor.BLACK;
+        }
+        else {
             return ChessGame.TeamColor.WHITE;
-        }
-        if(gameData.blackUsername().equals(username)) {
-            return  ChessGame.TeamColor.BLACK;
-        }
-        throw new UnauthorizedException();
-    }
-
-    private void assertValidAuth(String authToken) throws Exception {
-        if(authStorage.getAuth(authToken) == null) {
-            throw new UnauthorizedException();
         }
     }
 }

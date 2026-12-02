@@ -11,6 +11,7 @@ public class BoardRenderer {
 
     public void render(ChessBoard board, ChessGame.TeamColor color) {
         String[][] generatedBoard = generateBoard(board);
+        System.out.println();
         printColumnLabel(color);
         if(color == ChessGame.TeamColor.WHITE) {
             for(int i = generatedBoard.length - 1; i >= 0; i--) {

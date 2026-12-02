@@ -12,7 +12,11 @@ public class LoadGameMessage extends ServerMessage {
         this.perspective = perspective;
     }
 
-    public String printGame() {
-        return game.toString();
+    public ChessGame getGame() {
+        return game;
+    }
+
+    public ChessGame.TeamColor getPerspective() {
+        return perspective;
     }
 }

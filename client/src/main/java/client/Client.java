@@ -117,7 +117,7 @@ public class Client implements ServerMessageObserver {
                     : ChessGame.TeamColor.BLACK;
             server.playGame(gameListOrder, playerColor);
             state = State.PLAYINGGAME;
-            runGame();
+            runGame(gameListOrder);
             state = State.LOGGEDIN;
             return "";
         }
@@ -128,23 +128,23 @@ public class Client implements ServerMessageObserver {
         assertSignedIn();
         if(params.length == 1) {
             Integer gameListOrder = getGameNumber(params[0]);
-            server.observeGame(gameListOrder);
+            server.requestBoard(gameListOrder);
             state = State.OBSERVINGGAME;
-            runGame();
+            runGame(gameListOrder);
             state = State.LOGGEDIN;
             return "";
         }
         throw new ResponseException(ResponseException.Code.ClientError, "Expected: observeGame <game number>");
     }
 
-    private void runGame() {
+    private void runGame(Integer gameListOrder) {
         Scanner scanner = new Scanner(System.in);
         String result = "";
         while(!result.equals("leave")) {
             printPrompt();
             String line = scanner.nextLine();
             try {
-                result = evalGame(line);
+                result = evalGame(line, gameListOrder);
                 System.out.print(generateResponseText(result));
             } catch (ResponseException ex) {
                 System.out.print(generateErrorText(ex.getMessage()));
@@ -152,16 +152,22 @@ public class Client implements ServerMessageObserver {
         }
     }
 
-    private String evalGame(String input) {
+    private String evalGame(String input, Integer gameListOrder) {
         String[] tokens = input.toLowerCase().split(" ");
         String command = (tokens.length > 0) ? tokens[0] : "unknown";
         String[] parameters = Arrays.copyOfRange(tokens, 1, tokens.length);
         return switch (command) {
             case "help" -> help();
+            case "redraw" -> redrawBoard(gameListOrder);
             case "leave" -> "leave";
             default -> throw new ResponseException(ResponseException.Code.ClientError,
                     "Unknown command. Type \"help\" for a list of commands");
         };
+    }
+
+    private String redrawBoard(Integer gameListOrder) {
+        server.requestBoard(gameListOrder);
+        return "";
     }
 
      private String quit() {
@@ -236,7 +242,22 @@ public class Client implements ServerMessageObserver {
     }
 
     public void notify(ServerMessage message) throws ResponseException {
-        System.out.println(((LoadGameMessage) message).printGame());
+        ServerMessage.ServerMessageType messageType = message.getServerMessageType();
+        switch (messageType) {
+            case LOAD_GAME -> {
+                LoadGameMessage loadGameMessage = ((LoadGameMessage) message);
+                renderer.render(loadGameMessage.getGame().getBoard(), loadGameMessage.getPerspective());
+                printPrompt();
+            }
+            case ERROR -> {
+                System.out.println("Error");
+                printPrompt();
+            }
+            case NOTIFICATION -> {
+                System.out.println("Notification");
+                printPrompt();
+            }
+        }
     }
 
 }

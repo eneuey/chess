@@ -3,6 +3,7 @@ package client;
 import chess.ChessGame;
 import client.exception.ResponseException;
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import jakarta.websocket.*;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ServerMessage;
@@ -11,7 +12,8 @@ import java.net.URI;
 
 public class WebSocketCommunicator extends Endpoint {
     private final Session session;
-    private final Gson gson = new Gson();
+    private final Gson gson =
+            new GsonBuilder().registerTypeAdapter(ServerMessage.class, new ServerMessageDeserializer()).create();
 
     public WebSocketCommunicator(String url, ServerMessageObserver messageObserver) throws ResponseException {
         try {

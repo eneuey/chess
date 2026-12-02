@@ -21,7 +21,7 @@ public class Client implements ServerMessageObserver {
         renderer = new BoardRenderer();
     }
 
-    public void run() {//throws ResponseException{
+    public void run() {
         System.out.println(DISPLAY_WHITE_QUEEN + "Welcome to Ethan's Chess Dojo. Type \"help\" to get started." + DISPLAY_WHITE_QUEEN);
 
         Scanner scanner = new Scanner(System.in);
@@ -115,17 +115,14 @@ public class Client implements ServerMessageObserver {
                     ? ChessGame.TeamColor.WHITE
                     : ChessGame.TeamColor.BLACK;
             server.playGame(gameListOrder, playerColor);
+            state = State.PLAYINGGAME;
 
             ChessGame testGame = new ChessGame();
             renderer.render(testGame.getBoard(), perspective);
 
-            Scanner scanner = new Scanner(System.in);
-            String result = "";
-            while(!result.equals("exit")) {
-                System.out.print("Type \"exit\" to leave game: ");
-                result = scanner.nextLine();
-                server.testWebSockets(result);
-            }
+            runGame();
+
+            state = State.LOGGEDIN;
             return "";
         }
         throw new ResponseException(ResponseException.Code.ClientError, "Expected: playGame <game number> <WHITE/BLACK>");
@@ -136,19 +133,44 @@ public class Client implements ServerMessageObserver {
         if(params.length == 1) {
             Integer gameListOrder = getGameNumber(params[0]);
             server.observeGame(gameListOrder);
+            state = State.OBSERVINGGAME;
 
             ChessGame testGame = new ChessGame();
             renderer.render(testGame.getBoard(), ChessGame.TeamColor.WHITE);
 
-            Scanner scanner = new Scanner(System.in);
-            String result = "";
-            while(!result.equals("exit")) {
-                System.out.print("Type \"exit\" to leave game: ");
-                result = scanner.nextLine();
-            }
+            runGame();
+
+            state = State.LOGGEDIN;
             return "";
         }
         throw new ResponseException(ResponseException.Code.ClientError, "Expected: observeGame <game number>");
+    }
+
+    private void runGame() {
+        Scanner scanner = new Scanner(System.in);
+        String result = "";
+        while(!result.equals("leave")) {
+            printPrompt();
+            String line = scanner.nextLine();
+            try {
+                result = evalGame(line);
+                System.out.print(generateResponseText(result));
+            } catch (ResponseException ex) {
+                System.out.print(generateErrorText(ex.getMessage()));
+            }
+        }
+    }
+
+    private String evalGame(String input) {
+        String[] tokens = input.toLowerCase().split(" ");
+        String command = (tokens.length > 0) ? tokens[0] : "unknown";
+        String[] parameters = Arrays.copyOfRange(tokens, 1, tokens.length);
+        return switch (command) {
+            case "help" -> help();
+            case "leave" -> "leave";
+            default -> throw new ResponseException(ResponseException.Code.ClientError,
+                    "Unknown command. Type \"help\" for a list of commands");
+        };
     }
 
      private String quit() {
@@ -159,23 +181,37 @@ public class Client implements ServerMessageObserver {
      }
 
     private String help() {
-        if(state == State.LOGGEDOUT) {
-            return SET_TEXT_COLOR_BLUE + """
+        return switch(state) {
+            case LOGGEDOUT -> SET_TEXT_COLOR_BLUE + """
                     - help
                     - quit
                     - login <username> <password>
                     - register <username> <password> <email>"""
                     + RESET_TEXT_COLOR;
-        }
-        return SET_TEXT_COLOR_BLUE + """
-                - help
-                - quit
-                - logout
-                - createGame <game name>
-                - listGames
-                - playGame <game number> <WHITE/BLACK>
-                - observeGame <game number>"""
-                + RESET_TEXT_COLOR;
+            case LOGGEDIN -> SET_TEXT_COLOR_BLUE + """
+                    - help
+                    - quit
+                    - logout
+                    - createGame <game name>
+                    - listGames
+                    - playGame <game number> <WHITE/BLACK>
+                    - observeGame <game number>"""
+                    + RESET_TEXT_COLOR;
+            case PLAYINGGAME -> SET_TEXT_COLOR_BLUE + """
+                    - help
+                    - redraw
+                    - leave
+                    - move
+                    - resign
+                    - highlight"""
+                    + RESET_TEXT_COLOR;
+            case OBSERVINGGAME -> SET_TEXT_COLOR_BLUE + """
+                    - help
+                    - redraw
+                    - leave
+                    - highlight"""
+                    + RESET_TEXT_COLOR;
+        };
     }
 
     private Integer getGameNumber(String input) throws ResponseException {
@@ -187,7 +223,12 @@ public class Client implements ServerMessageObserver {
     }
 
     private void printPrompt() {
-        String currentState = (state == State.LOGGEDIN) ? "LOGGED_IN" : "LOGGED_OUT";
+        String currentState = switch(state) {
+            case LOGGEDIN -> "LOGGED_IN";
+            case LOGGEDOUT -> "LOGGED_OUT";
+            case PLAYINGGAME -> "PLAYING_GAME";
+            case OBSERVINGGAME -> "OBSERVING_GAME";
+        };
         System.out.print("\n" + "[" + currentState + "] " + ">>> ");
     }
 
@@ -197,7 +238,13 @@ public class Client implements ServerMessageObserver {
         }
     }
 
-    public void notify(ServerMessage message) {
+    private void assertNotObserver() {
+        if(state == State.OBSERVINGGAME) {
+            throw new ResponseException(ResponseException.Code.ClientError, "You are an observer");
+        }
+    }
+
+    public void notify(ServerMessage message) throws ResponseException {
 
     }
 

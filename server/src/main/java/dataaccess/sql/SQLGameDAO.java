@@ -101,6 +101,19 @@ public class SQLGameDAO implements GameDAO {
         }
     }
 
+    public int getGameCount() throws DataAccessException {
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement preparedStatement = conn.prepareStatement
+                     ("SELECT COUNT(*) AS row_count FROM game")) {
+            try (ResultSet resultSet = preparedStatement.executeQuery()) {
+                resultSet.next();
+                return resultSet.getInt(1);
+            }
+        } catch (SQLException ex) {
+            throw new DataAccessException("failed to get current game ID", ex);
+        }
+    }
+
     private String serialize(Object input) {
         Gson gson = new Gson();
         return gson.toJson(input);

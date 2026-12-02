@@ -11,4 +11,5 @@ public interface GameDAO {
     public Collection<GameData> listGames() throws DataAccessException;
     public void updateGame(int gameID, GameData updatedGameData) throws DataAccessException;
     public GameData getGame(int gameID) throws DataAccessException;
+    public int getGameCount() throws DataAccessException;
 }

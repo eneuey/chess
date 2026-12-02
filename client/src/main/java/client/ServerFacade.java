@@ -1,5 +1,6 @@
 package client;
 
+import chess.ChessGame;
 import client.exception.ResponseException;
 import model.GameDataResponse;
 import websocket.messages.ServerMessage;
@@ -50,7 +51,9 @@ public class ServerFacade {
             throw new ResponseException(ResponseException.Code.ClientError,
                     String.format("No game number %d exists", gameListOrder));
         }
-        httpCommunicator.joinGame(currentGames.get(gameListOrder), playerColor);
+        Integer gameID = currentGames.get(gameListOrder);
+        httpCommunicator.joinGame(gameID, playerColor);
+        webSocketCommunicator.connect(gameID, authToken);
     }
 
     public void observeGame(Integer gameListOrder) {
@@ -58,10 +61,6 @@ public class ServerFacade {
             throw new ResponseException(ResponseException.Code.ClientError,
                     String.format("No game number %d exists", gameListOrder));
         }
-    }
-
-    public void testWebSockets(String message) {
-        webSocketCommunicator.send(message);
     }
 
     private String createGameList(ArrayList<GameDataResponse> games) {

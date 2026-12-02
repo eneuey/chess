@@ -13,17 +13,21 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.UUID;
 
-public class Service {
+public class HttpService {
     private final UserDAO userStorage;
     private final GameDAO gameStorage;
     private final AuthDAO authStorage;
     private int gameIDCounter;
 
-    public Service() {
+    public HttpService() {
         userStorage = new SQLUserDAO();
         gameStorage = new SQLGameDAO();
         authStorage = new SQLAuthDAO();
-        gameIDCounter = 0;
+        try {
+            gameIDCounter = gameStorage.getGameCount();
+        } catch (Exception ex) {
+            gameIDCounter = 0;
+        }
     }
 
     public void clear() throws Exception {

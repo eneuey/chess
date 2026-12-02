@@ -1,12 +1,17 @@
 package client;
 
+import chess.ChessGame;
 import client.exception.ResponseException;
+import com.google.gson.Gson;
 import jakarta.websocket.*;
+import websocket.commands.UserGameCommand;
+import websocket.messages.ServerMessage;
 
 import java.net.URI;
 
 public class WebSocketCommunicator extends Endpoint {
-    Session session;
+    private final Session session;
+    private final Gson gson = new Gson();
 
     public WebSocketCommunicator(String url, ServerMessageObserver messageObserver) throws ResponseException {
         try {
@@ -16,7 +21,8 @@ public class WebSocketCommunicator extends Endpoint {
             this.session = container.connectToServer(this, webSocketURI);
             this.session.addMessageHandler(new MessageHandler.Whole<String>() {
                 public void onMessage(String message) {
-                    System.out.print(message);
+                    ServerMessage serverMessage = gson.fromJson(message, ServerMessage.class);
+                    messageObserver.notify(serverMessage);
                 }
             });
         } catch(Exception ex) {
@@ -24,7 +30,24 @@ public class WebSocketCommunicator extends Endpoint {
         }
     }
 
-    public void send(String msg) throws ResponseException {
+    public void connect(Integer gameID, String authToken) {
+        UserGameCommand connectCommand = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, gameID);
+        send(gson.toJson(connectCommand));
+    }
+
+    public void makeMove() {
+
+    }
+
+    public void leave() {
+
+    }
+
+    public void resign() {
+
+    }
+
+    private void send(String msg) throws ResponseException {
         try {
             this.session.getBasicRemote().sendText(msg);
         } catch (Exception ex) {

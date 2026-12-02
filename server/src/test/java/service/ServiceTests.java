@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 public class ServiceTests {
-//    private final Service service = new Service();
+//    private final HttpService service = new HttpService();
 //    private Response registerResponse;
 //
 //    @BeforeEach

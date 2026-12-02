@@ -32,4 +32,8 @@ public class MemoryGameDAO implements GameDAO{
     public GameData getGame(int gameID) throws DataAccessException {
         return gameStorage.get(gameID);
     }
+
+    public int getGameCount() {
+        return gameStorage.size();
+    }
 }

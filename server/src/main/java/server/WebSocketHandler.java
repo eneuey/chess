@@ -1,10 +1,33 @@
 package server;
 
+import chess.ChessGame;
+import com.google.gson.Gson;
+import dataaccess.*;
+import dataaccess.sql.SQLAuthDAO;
+import dataaccess.sql.SQLGameDAO;
+import dataaccess.sql.SQLUserDAO;
 import io.javalin.websocket.*;
-import org.jetbrains.annotations.NotNull;
+import service.WebSocketService;
+import websocket.commands.UserGameCommand;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.ServerMessage;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
-    //map gameID -> list of connection objects
+    private final WebSocketService service;
+    private final Gson gson;
+    private HashMap<Integer, List<WsMessageContext>> activeGames;
+
+    public WebSocketHandler() {
+        service = new WebSocketService();
+        gson = new Gson();
+        activeGames = new HashMap<>();
+    }
+
     @Override
     public void handleConnect(WsConnectContext ctx) {
         ctx.enableAutomaticPings();
@@ -14,6 +37,24 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     @Override
     public void handleMessage(WsMessageContext ctx) {
         ctx.send("WebSocket response: " + ctx.message());
+        UserGameCommand userGameCommand = gson.fromJson(ctx.message(), UserGameCommand.class);
+        switch (userGameCommand.getCommandType()) {
+            case CONNECT -> connect(userGameCommand, ctx);
+        }
+    }
+
+    private void connect(UserGameCommand userGameCommand, WsMessageContext ctx) {
+        String authToken = userGameCommand.getAuthToken();
+        Integer gameID = userGameCommand.getGameID();
+        try {
+            activeGames.computeIfAbsent(gameID, k -> new ArrayList<>()).add(ctx);
+            ChessGame.TeamColor playerColor = service.getPlayerColor(gameID, authToken);
+            ChessGame game = service.getGame(gameID);
+            LoadGameMessage serverMessage = new LoadGameMessage(game, playerColor);
+            ctx.send(gson.toJson(serverMessage));
+        } catch (Exception ex) {
+
+        }
     }
 
     @Override

@@ -2,6 +2,7 @@ package client;
 
 import chess.*;
 import client.exception.ResponseException;
+import websocket.messages.LoadGameMessage;
 import websocket.messages.ServerMessage;
 
 import java.util.Arrays;
@@ -116,12 +117,7 @@ public class Client implements ServerMessageObserver {
                     : ChessGame.TeamColor.BLACK;
             server.playGame(gameListOrder, playerColor);
             state = State.PLAYINGGAME;
-
-            ChessGame testGame = new ChessGame();
-            renderer.render(testGame.getBoard(), perspective);
-
             runGame();
-
             state = State.LOGGEDIN;
             return "";
         }
@@ -134,12 +130,7 @@ public class Client implements ServerMessageObserver {
             Integer gameListOrder = getGameNumber(params[0]);
             server.observeGame(gameListOrder);
             state = State.OBSERVINGGAME;
-
-            ChessGame testGame = new ChessGame();
-            renderer.render(testGame.getBoard(), ChessGame.TeamColor.WHITE);
-
             runGame();
-
             state = State.LOGGEDIN;
             return "";
         }
@@ -245,7 +236,7 @@ public class Client implements ServerMessageObserver {
     }
 
     public void notify(ServerMessage message) throws ResponseException {
-
+        System.out.println(((LoadGameMessage) message).printGame());
     }
 
 }

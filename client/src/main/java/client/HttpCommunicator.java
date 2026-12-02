@@ -10,7 +10,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Map;
 
 public class HttpCommunicator {
@@ -18,31 +17,31 @@ public class HttpCommunicator {
     private final HttpClient client;
     private final Gson gson;
     private String authToken;
-    private HashMap<Integer, Integer> currentGames;
 
     public HttpCommunicator(String serverURL) {
         this.serverURL = serverURL;
         client = HttpClient.newHttpClient();
         gson = new Gson();
-        currentGames = new HashMap<>();
         authToken = "";
     }
 
-    public void register(String username, String password, String email) throws ResponseException {
+    public String register(String username, String password, String email) throws ResponseException {
         String jsonRequestBody = gson.toJson(Map.of(
                 "username", username,
                 "password", password,
                 "email", email));
         String jsonResponseBody = makePostRequest(jsonRequestBody, "user");
         authToken = gson.fromJson(jsonResponseBody, AuthenticationResult.class).getAuthToken();
+        return authToken;
     }
 
-    public void login(String username, String password) throws ResponseException {
+    public String login(String username, String password) throws ResponseException {
         String jsonRequestBody = gson.toJson(Map.of(
                 "username", username,
                 "password", password));
         String jsonResponseBody = makePostRequest(jsonRequestBody, "session");
         authToken = gson.fromJson(jsonResponseBody, AuthenticationResult.class).getAuthToken();
+        return authToken;
     }
 
     public void logout() throws ResponseException {
@@ -60,61 +59,27 @@ public class HttpCommunicator {
         makePostRequest(jsonRequestBody, "game");
     }
 
-    public String listGames() {
+    public ArrayList<GameDataResponse> listGames() {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(serverURL + "/game"))
                 .header("Authorization", authToken)
                 .GET()
                 .build();
         HttpResponse<String> response = sendHTTPRequest(request);
-        ArrayList<GameDataResponse> games = (ArrayList<GameDataResponse>)gson.fromJson(response.body(), ListGamesResult.class).getGames();
-        if(!games.isEmpty()) {
-            return createGameList(games);
-        }
-        return "No current games";
+        return (ArrayList<GameDataResponse>)gson.fromJson(response.body(), ListGamesResult.class).getGames();
     }
 
-    private String createGameList(ArrayList<GameDataResponse> games) {
-        StringBuilder gameList = new StringBuilder();
-        for(int i = 0; i < games.size(); i++) {
-            GameDataResponse currentGame = games.get(i);
-            int gameListOrder = i + 1;
-            int gameID = currentGame.gameID();
-            String whiteUsername = (currentGame.whiteUsername() != null) ? currentGame.whiteUsername() : "Not assigned";
-            String blackUsername = (currentGame.blackUsername() != null) ? currentGame.blackUsername() : "Not assigned";
-            String gameName = currentGame.gameName();
-            gameList.append(String.format("%d) %s%n" +
-                    "   White Player: %s%n" +
-                    "   Black Player: %s",
-                    gameListOrder, gameName, whiteUsername, blackUsername));
-            gameList.append(gameListOrder < games.size() ? "\n" : "");
-            currentGames.put(gameListOrder, gameID);
-        }
-        return gameList.toString();
-    }
-
-    public void playGame(Integer gameListOrder, String playerColor) throws ResponseException {
-        if(!currentGames.containsKey(gameListOrder)) {
-            throw new ResponseException(ResponseException.Code.ClientError,
-                    String.format("No game number %d exists", gameListOrder));
-        }
+    public void joinGame(Integer gameID, String playerColor) throws ResponseException {
         String jsonRequestBody = gson.toJson(Map.of(
                 "playerColor", playerColor,
-                "gameID", currentGames.get(gameListOrder)));
+                "gameID", gameID));
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(serverURL + "/game"))
                 .header("Content-Type", "application/json")
                 .header("Authorization", authToken)
                 .PUT(HttpRequest.BodyPublishers.ofString(jsonRequestBody))
                 .build();
-        HttpResponse<String> response = sendHTTPRequest(request);
-    }
-
-    public void observeGame(Integer gameListOrder) {
-        if(!currentGames.containsKey(gameListOrder)) {
-            throw new ResponseException(ResponseException.Code.ClientError,
-                    String.format("No game number %d exists", gameListOrder));
-        }
+        sendHTTPRequest(request);
     }
 
     private String makePostRequest(String jsonBody, String path) {

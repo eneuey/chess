@@ -4,7 +4,7 @@ import io.javalin.websocket.*;
 import org.jetbrains.annotations.NotNull;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
-
+    //map gameID -> list of connection objects
     @Override
     public void handleConnect(WsConnectContext ctx) {
         ctx.enableAutomaticPings();

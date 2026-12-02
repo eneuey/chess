@@ -2,6 +2,7 @@ package client;
 
 import chess.*;
 import client.exception.ResponseException;
+import websocket.messages.ServerMessage;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -9,14 +10,14 @@ import java.util.Scanner;
 
 import static ui.EscapeSequences.*;
 
-public class Client {
+public class Client implements ServerMessageObserver {
     private final ServerFacade server;
     private final BoardRenderer renderer;
     private State state = State.LOGGEDOUT;
     private String playerUsername;
 
     public Client(String serverURL) {
-        server = new ServerFacade(serverURL);
+        server = new ServerFacade(serverURL, this);
         renderer = new BoardRenderer();
     }
 
@@ -114,8 +115,10 @@ public class Client {
                     ? ChessGame.TeamColor.WHITE
                     : ChessGame.TeamColor.BLACK;
             server.playGame(gameListOrder, playerColor);
+
             ChessGame testGame = new ChessGame();
             renderer.render(testGame.getBoard(), perspective);
+
             Scanner scanner = new Scanner(System.in);
             String result = "";
             while(!result.equals("exit")) {
@@ -133,8 +136,10 @@ public class Client {
         if(params.length == 1) {
             Integer gameListOrder = getGameNumber(params[0]);
             server.observeGame(gameListOrder);
+
             ChessGame testGame = new ChessGame();
             renderer.render(testGame.getBoard(), ChessGame.TeamColor.WHITE);
+
             Scanner scanner = new Scanner(System.in);
             String result = "";
             while(!result.equals("exit")) {
@@ -190,6 +195,10 @@ public class Client {
         if(state == State.LOGGEDOUT) {
             throw new ResponseException(ResponseException.Code.ClientError, "You must sign in");
         }
+    }
+
+    public void notify(ServerMessage message) {
+
     }
 
 }

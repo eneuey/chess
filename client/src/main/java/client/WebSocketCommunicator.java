@@ -8,7 +8,7 @@ import java.net.URI;
 public class WebSocketCommunicator extends Endpoint {
     Session session;
 
-    public WebSocketCommunicator(String url) throws ResponseException {
+    public WebSocketCommunicator(String url, ServerMessageObserver messageObserver) throws ResponseException {
         try {
             url = url.replace("http", "ws");
             URI webSocketURI = new URI(url + "/ws");

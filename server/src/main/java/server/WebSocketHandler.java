@@ -2,12 +2,14 @@ package server;
 
 import chess.ChessGame;
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import dataaccess.*;
 import dataaccess.sql.SQLAuthDAO;
 import dataaccess.sql.SQLGameDAO;
 import dataaccess.sql.SQLUserDAO;
 import io.javalin.websocket.*;
 import service.WebSocketService;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -26,7 +28,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     public WebSocketHandler() {
         service = new WebSocketService();
-        gson = new Gson();
+        gson = new GsonBuilder().registerTypeAdapter(UserGameCommand.class, new UserGameCommandDeserializer()).create();
         activeGames = new HashMap<>();
     }
 
@@ -38,11 +40,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleMessage(WsMessageContext ctx) {
-        ctx.send("WebSocket response: " + ctx.message());
         UserGameCommand userGameCommand = gson.fromJson(ctx.message(), UserGameCommand.class);
         switch (userGameCommand.getCommandType()) {
             case CONNECT -> connect(userGameCommand, ctx);
             case LEAVE -> leave(userGameCommand, ctx);
+            case MAKE_MOVE -> makeMove((MakeMoveCommand) userGameCommand, ctx);
         }
     }
 
@@ -85,6 +87,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         } catch (Exception ex) {
             sendErrorMessage("Internal error: failed to leave", ctx);
         }
+    }
+
+    private void makeMove(MakeMoveCommand makeMoveCommand, WsMessageContext ctx) {
+        NotificationMessage msg = new NotificationMessage(makeMoveCommand.getMove().toString());
+        ctx.send(gson.toJson(msg));
     }
 
     private void sendErrorMessage(String message, WsMessageContext ctx) {

@@ -174,11 +174,12 @@ public class Client implements ServerMessageObserver {
     }
 
     private String move(Integer gameListOrder, String... params) {
+        assertNotObserver();
         if(params.length == 2 || params.length == 3) {
             ChessMove move = (params.length == 2)
                     ? getChessMove(params[0], params[1], null)
                     : getChessMove(params[0], params[1], params[2]);
-            //server.makeMove(gameListOrder, move);
+            server.makeMove(gameListOrder, move);
             return "Validating move...";
         }
         throw new ResponseException(ResponseException.Code.ClientError,

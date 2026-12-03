@@ -1,10 +1,12 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessMove;
 import client.exception.ResponseException;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import jakarta.websocket.*;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ServerMessage;
 
@@ -37,8 +39,9 @@ public class WebSocketCommunicator extends Endpoint {
         send(gson.toJson(connectCommand));
     }
 
-    public void makeMove() {
-
+    public void makeMove(Integer gameID, String authToken, ChessMove move) {
+        MakeMoveCommand makeMoveCommand = new MakeMoveCommand(gameID, authToken, move);
+        send(gson.toJson(makeMoveCommand));
     }
 
     public void leave(Integer gameID, String authToken) {

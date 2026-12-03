@@ -1,6 +1,7 @@
 package client;
 
 import chess.ChessGame;
+import chess.ChessMove;
 import client.exception.ResponseException;
 import model.GameDataResponse;
 import websocket.messages.ServerMessage;
@@ -72,6 +73,12 @@ public class ServerFacade {
         assertValidGameListOrder(gameListOrder);
         Integer gameID = currentGames.get(gameListOrder);
         webSocketCommunicator.leave(gameID, authToken);
+    }
+
+    public void makeMove(Integer gameListOrder, ChessMove move) {
+        assertValidGameListOrder(gameListOrder);
+        Integer gameID = currentGames.get(gameListOrder);
+        webSocketCommunicator.makeMove(gameID, authToken, move);
     }
 
     private String createGameList(ArrayList<GameDataResponse> games) {

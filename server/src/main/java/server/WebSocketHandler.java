@@ -9,7 +9,9 @@ import dataaccess.sql.SQLUserDAO;
 import io.javalin.websocket.*;
 import service.WebSocketService;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.util.ArrayList;
@@ -50,16 +52,20 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         try {
             ChessGame.TeamColor playerColor = service.getPlayerColor(gameID, authToken);
             ChessGame game = service.getGame(gameID);
-            LoadGameMessage serverMessage = new LoadGameMessage(game, playerColor);
-            ctx.send(gson.toJson(serverMessage));
-            if(activeGames.containsKey(gameID) && !activeGames.get(gameID).contains(ctx)) {
-                //TODO: send notification message to all other clients
+            LoadGameMessage loadGameMessage = new LoadGameMessage(game, playerColor);
+            ctx.send(gson.toJson(loadGameMessage));
+            if(!activeGames.containsKey(gameID)) {
+                List<WsMessageContext> gameUsers = new ArrayList<>();
+                gameUsers.add(ctx);
+                activeGames.put(gameID, gameUsers);
             }
-            else {
-                activeGames.computeIfAbsent(gameID, k -> new ArrayList<>()).add(ctx);
+            else if(!activeGames.get(gameID).contains(ctx)) {
+                String username = service.getUsername(authToken);
+                sendNotificationMessage(String.format("%s has joined the game.", username), gameID);
+                activeGames.get(gameID).add(ctx);
             }
         } catch (Exception ex) {
-            // TODO: send error message
+            sendErrorMessage("Internal error: Could not get game", ctx);
         }
     }
 
@@ -67,13 +73,30 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String authToken = userGameCommand.getAuthToken();
         Integer gameID = userGameCommand.getGameID();
         try {
-            if (activeGames.containsKey(gameID)) {
-                activeGames.get(gameID).remove(ctx);
-            }
+            activeGames.get(gameID).remove(ctx);
             service.removePlayerFromGame(gameID, authToken);
-            // TODO: send notification message to all other clients
+            if(activeGames.get(gameID).isEmpty()) {
+                activeGames.remove(gameID);
+            }
+            else {
+                String username = service.getUsername(authToken);
+                sendNotificationMessage(String.format("%s has left the game.", username), gameID);
+            }
         } catch (Exception ex) {
-            //TODO: send error message
+            sendErrorMessage("Internal error: failed to leave", ctx);
+        }
+    }
+
+    private void sendErrorMessage(String message, WsMessageContext ctx) {
+        ErrorMessage errorMessage = new ErrorMessage(message);
+        ctx.send(gson.toJson(errorMessage));
+    }
+
+    private void sendNotificationMessage(String message, Integer gameID) {
+        List<WsMessageContext> users = activeGames.get(gameID);
+        NotificationMessage notificationMessage = new NotificationMessage(message);
+        for(WsMessageContext ctx : users) {
+            ctx.send(gson.toJson(notificationMessage));
         }
     }
 

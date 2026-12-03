@@ -39,6 +39,10 @@ public class WebSocketService {
         }
     }
 
+    public String getUsername(String authToken) throws DataAccessException {
+        return authStorage.getAuth(authToken).username();
+    }
+
     public void removePlayerFromGame(Integer gameID, String authToken) throws DataAccessException {
         String username = authStorage.getAuth(authToken).username();
         GameData currentGameData = gameStorage.getGame(gameID);

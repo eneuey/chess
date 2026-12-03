@@ -2,7 +2,9 @@ package client;
 
 import chess.*;
 import client.exception.ResponseException;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.util.Arrays;
@@ -159,6 +161,7 @@ public class Client implements ServerMessageObserver {
         return switch (command) {
             case "help" -> help();
             case "redraw" -> redrawBoard(gameListOrder);
+            case "move" -> move(gameListOrder, parameters);
             case "leave" -> leave(gameListOrder);
             default -> throw new ResponseException(ResponseException.Code.ClientError,
                     "Unknown command. Type \"help\" for a list of commands");
@@ -168,6 +171,43 @@ public class Client implements ServerMessageObserver {
     private String redrawBoard(Integer gameListOrder) {
         server.requestBoard(gameListOrder);
         return "Redrawing board...";
+    }
+
+    private String move(Integer gameListOrder, String... params) {
+        if(params.length == 2 || params.length == 3) {
+            ChessMove move = (params.length == 2)
+                    ? getChessMove(params[0], params[1], null)
+                    : getChessMove(params[0], params[1], params[2]);
+            //server.makeMove(gameListOrder, move);
+            return "Validating move...";
+        }
+        throw new ResponseException(ResponseException.Code.ClientError,
+                "Expected: move <starting square> <ending square> <promotion piece>");
+    }
+
+    private ChessMove getChessMove(String startingPos, String endingPos, String promotionPiece) {
+        return new ChessMove(getChessPosition(startingPos), getChessPosition(endingPos), getChessPiece(promotionPiece));
+    }
+
+    private ChessPosition getChessPosition(String pos) {
+        if(pos.matches("[a-h][1-8]")) {
+            int col = pos.charAt(0) - 'a' + 1;
+            int row = pos.charAt(1) - '0';
+            return new ChessPosition(row, col);
+        }
+        throw new ResponseException(ResponseException.Code.ClientError, pos + " is not a valid chess position");
+    }
+
+    private ChessPiece.PieceType getChessPiece(String piece) {
+        return switch(piece) {
+            case "queen", "q" -> ChessPiece.PieceType.QUEEN;
+            case "rook", "r" -> ChessPiece.PieceType.ROOK;
+            case "bishop", "b" -> ChessPiece.PieceType.BISHOP;
+            case "knight", "n", "k" -> ChessPiece.PieceType.KNIGHT;
+            case null -> null;
+            default -> throw new ResponseException(ResponseException.Code.ClientError,
+                    "Must enter a valid piece type or leave blank");
+        };
     }
 
     private String leave(Integer gameListOrder) {
@@ -203,7 +243,8 @@ public class Client implements ServerMessageObserver {
                     - help
                     - redraw
                     - leave
-                    - move
+                    - move <starting square> <ending square> <promotion piece>
+                        * promotion piece may be left blank
                     - resign
                     - highlight"""
                     + RESET_TEXT_COLOR;
@@ -250,16 +291,21 @@ public class Client implements ServerMessageObserver {
         ServerMessage.ServerMessageType messageType = message.getServerMessageType();
         switch (messageType) {
             case LOAD_GAME -> {
-                LoadGameMessage loadGameMessage = ((LoadGameMessage) message);
+                LoadGameMessage loadGameMessage = (LoadGameMessage) message;
+                System.out.println();
                 renderer.render(loadGameMessage.getGame().getBoard(), loadGameMessage.getPerspective());
                 printPrompt();
             }
             case ERROR -> {
-                System.out.println("Error");
+                ErrorMessage errorMessage = (ErrorMessage) message;
+                System.out.println();
+                System.out.print(generateErrorText(errorMessage.getMessage()));
                 printPrompt();
             }
             case NOTIFICATION -> {
-                System.out.println("Notification");
+                NotificationMessage notificationMessage = (NotificationMessage) message;
+                System.out.println();
+                System.out.print(generateResponseText(notificationMessage.getMessage()));
                 printPrompt();
             }
         }

@@ -5,7 +5,9 @@ import chess.ChessMove;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import exception.DataAccessException;
 import io.javalin.websocket.*;
+import model.GameData;
 import service.WebSocketService;
 import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
@@ -51,8 +53,9 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         Integer gameID = userGameCommand.getGameID();
         try {
             ChessGame.TeamColor perspective = service.getPerspective(gameID, authToken);
-            ChessGame game = service.getGame(gameID);
-            LoadGameMessage loadGameMessage = new LoadGameMessage(game, perspective);
+            GameData gameData = service.getGameData(gameID);
+            LoadGameMessage loadGameMessage = new LoadGameMessage(
+                    gameData.game(), perspective, gameData.whiteUsername(), gameData.blackUsername());
             ctx.send(gson.toJson(loadGameMessage));
             String username = service.getUsername(authToken);
             GameUser gameUser = new GameUser(username, perspective, service.isPlayer(gameID, authToken), ctx);
@@ -102,7 +105,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         try {
             String username = service.getUsername(authToken);
             service.makeMove(gameID, move);
-            ChessGame game = service.getGame(gameID);
+            ChessGame game = service.getGameData(gameID).game();
             loadGameForAll(gameID, game);
             notifyOthers(String.format("%s moved %s", username, move.toString()), gameID, ctx);
         } catch (InvalidMoveException ex) {
@@ -117,10 +120,12 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         ctx.send(gson.toJson(errorMessage));
     }
 
-    private void loadGameForAll(Integer gameID, ChessGame game) {
+    private void loadGameForAll(Integer gameID, ChessGame game) throws DataAccessException {
         List<GameUser> users = activeGames.get(gameID);
+        GameData gameData = service.getGameData(gameID);
         for(GameUser user : users) {
-            LoadGameMessage loadGameMessage = new LoadGameMessage(game, user.perspective());
+            LoadGameMessage loadGameMessage = new LoadGameMessage(
+                    game, user.perspective(), gameData.whiteUsername(), gameData.blackUsername());
             WsMessageContext ctx = user.ctx();
             ctx.send(gson.toJson(loadGameMessage));
         }

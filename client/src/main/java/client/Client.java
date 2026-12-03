@@ -294,7 +294,8 @@ public class Client implements ServerMessageObserver {
             case LOAD_GAME -> {
                 LoadGameMessage loadGameMessage = (LoadGameMessage) message;
                 System.out.println();
-                renderer.render(loadGameMessage.getGame().getBoard(), loadGameMessage.getPerspective());
+                renderer.render(loadGameMessage.getGame().getBoard(), loadGameMessage.getPerspective(),
+                        loadGameMessage.getWhiteUsername(), loadGameMessage.getBlackUsername());
                 printPrompt();
             }
             case ERROR -> {

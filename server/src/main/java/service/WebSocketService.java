@@ -23,8 +23,8 @@ public class WebSocketService {
         authStorage = new SQLAuthDAO();
     }
 
-    public ChessGame getGame(int gameID) throws DataAccessException {
-        return gameStorage.getGame(gameID).game();
+    public GameData getGameData(int gameID) throws DataAccessException {
+        return gameStorage.getGame(gameID);
     }
 
     public ChessGame.TeamColor getPerspective(int gameID, String authToken) throws DataAccessException {

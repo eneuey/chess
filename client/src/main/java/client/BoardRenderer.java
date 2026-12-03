@@ -9,11 +9,15 @@ import static ui.EscapeSequences.*;
 
 public class BoardRenderer {
 
-    public void render(ChessBoard board, ChessGame.TeamColor color) {
+    public void render(ChessBoard board, ChessGame.TeamColor perspective, String whiteUsername, String blackUsername) {
+        ChessGame.TeamColor oppositePerspective = (perspective == ChessGame.TeamColor.WHITE)
+                ? ChessGame.TeamColor.BLACK
+                : ChessGame.TeamColor.WHITE;
         String[][] generatedBoard = generateBoard(board);
-        printColumnLabel(color);
+        displayUsername(whiteUsername, blackUsername, oppositePerspective);
         System.out.println();
-        if(color == ChessGame.TeamColor.WHITE) {
+        printColumnLabel(perspective);
+        if(perspective == ChessGame.TeamColor.WHITE) {
             for(int i = generatedBoard.length - 1; i >= 0; i--) {
                 System.out.print(SET_BG_COLOR_DARK_GREY + EM_SPACE + (i + 1) + " " + RESET_BG_COLOR);
                 for(int j = 0; j < generatedBoard[i].length; j++) {
@@ -31,7 +35,8 @@ public class BoardRenderer {
                 System.out.println(SET_BG_COLOR_DARK_GREY + " " + (i + 1) + EM_SPACE + RESET_BG_COLOR);
             }
         }
-        printColumnLabel(color);
+        printColumnLabel(perspective);
+        displayUsername(whiteUsername, blackUsername, perspective);
     }
     private String[][] generateBoard(ChessBoard board) {
         String[][] generatedBoard = new String[8][8];
@@ -81,6 +86,19 @@ public class BoardRenderer {
                 System.out.print(" " + (char)(97 + i) + EM_SPACE);
             }
         }
-        System.out.print(EMPTY + RESET_BG_COLOR);
+        System.out.println(EMPTY + RESET_BG_COLOR);
+    }
+
+    private void displayUsername(String whiteUsername, String blackUsername, ChessGame.TeamColor playerColor) {
+        String username = (playerColor == ChessGame.TeamColor.WHITE)
+                ? whiteUsername
+                :blackUsername;
+        String displayUsername = (username == null)
+                ? "Not assigned"
+                : username;
+        String displayPlayerColor = (playerColor == ChessGame.TeamColor.WHITE)
+                ? "White player: "
+                : "Black player: ";
+        System.out.print(SET_TEXT_COLOR_MAGENTA + displayPlayerColor + displayUsername + RESET_TEXT_COLOR);
     }
 }

@@ -15,83 +15,6 @@ public class ChessPiece {
     private final ChessGame.TeamColor pieceColor;
     private final PieceType type;
 
-    private Collection<ChessMove> makeChessMove(ChessBoard board, ChessPosition myPosition, int[][] moveList, boolean allowRange) {
-        Collection<ChessMove> moves = new ArrayList<ChessMove>();
-        for(int[] moveDirection : moveList) {
-            int row = myPosition.getRow() + moveDirection[0];
-            int col = myPosition.getColumn() + moveDirection[1];
-            boolean validSquare = true;
-            while (col >= 1 && col <= 8 && row >= 1 && row <= 8 && validSquare) {
-                ChessPosition currentPosition = new ChessPosition(row, col);
-                if (board.getPiece(currentPosition) == null) {
-                    moves.add(new ChessMove(myPosition, currentPosition, null));
-                } else if (board.getPiece(currentPosition).pieceColor != this.pieceColor) {
-                    moves.add(new ChessMove(myPosition, currentPosition, null));
-                    validSquare = false;
-                } else {
-                    validSquare = false;
-                }
-                if(!allowRange) {
-                    validSquare = false;
-                }
-                row += moveDirection[0];
-                col += moveDirection[1];
-            }
-        }
-        return moves;
-    }
-
-    private Collection<ChessMove> pawnPromotionCheck(ChessPosition startPosition, ChessPosition endPosition) {
-        Collection<ChessMove> moves = new ArrayList<ChessMove>();
-        if(endPosition.getRow() == 8 || endPosition.getRow() == 1) {
-            moves.add(new ChessMove(startPosition, endPosition, PieceType.BISHOP));
-            moves.add(new ChessMove(startPosition, endPosition, PieceType.KNIGHT));
-            moves.add(new ChessMove(startPosition, endPosition, PieceType.ROOK));
-            moves.add(new ChessMove(startPosition, endPosition, PieceType.QUEEN));
-        }
-        else {
-            moves.add(new ChessMove(startPosition, endPosition, null));
-        }
-        return moves;
-    }
-
-    private Collection<ChessMove> makePawnMove(ChessBoard board, ChessPosition myPosition) {
-        Collection<ChessMove> moves = new ArrayList<ChessMove>();
-        int row = myPosition.getRow();
-        int col = myPosition.getColumn();
-        int direction = 0;
-        if(pieceColor == ChessGame.TeamColor.WHITE)  {
-            direction++;
-        }
-        else {
-            direction--;
-        }
-        //Check if an extra starting move is available
-        if((row == 2 || row == 7) && row + (2 * direction) < 8 && row + (2 * direction) > 0) {
-            ChessPosition startingExtraSquare = new ChessPosition(row + (2 * direction),col );
-            if(board.getPiece(startingExtraSquare) == null && board.getPiece(new ChessPosition(row + direction, col)) == null) {
-                moves.add(new ChessMove(myPosition, startingExtraSquare, null));
-            }
-        }
-        //Check if one square forward move is available and if results in promotion
-        ChessPosition nextSquare = new ChessPosition(row + direction, col);
-        if(board.getPiece(nextSquare) == null) {
-            moves.addAll(pawnPromotionCheck(myPosition, nextSquare));
-        }
-        //checking if pawn can attack to the left and if it results in promotion
-        ChessPosition leftAttackingSquare = new ChessPosition(row + direction, col - 1);
-        if(col > 1 && board.getPiece(leftAttackingSquare) != null && board.getPiece(leftAttackingSquare).pieceColor != pieceColor) {
-            moves.addAll(pawnPromotionCheck(myPosition, leftAttackingSquare));
-        }
-        //checking if pawn can attack to the right and if it results in promotion
-        ChessPosition rightAttackingSquare = new ChessPosition(row + direction,col + 1);
-        if(col < 8 && board.getPiece(rightAttackingSquare) != null && board.getPiece(rightAttackingSquare).pieceColor != pieceColor) {
-            moves.addAll(pawnPromotionCheck(myPosition, rightAttackingSquare));
-
-        }
-        return moves;
-    }
-
     public ChessPiece(ChessGame.TeamColor pieceColor, ChessPiece.PieceType type) {
         this.pieceColor = pieceColor;
         this.type = type;
@@ -133,28 +56,101 @@ public class ChessPiece {
     public Collection<ChessMove> pieceMoves(ChessBoard board, ChessPosition myPosition) {
         if(type == PieceType.BISHOP) {
             int[][] bishopMoves = {{1,1}, {1,-1}, {-1,1}, {-1,-1}};
-            return makeChessMove(board, myPosition, bishopMoves, true);
+            return getPossiblePieceMoves(board, myPosition, bishopMoves, true);
         }
         if(type == PieceType.ROOK) {
             int[][] rookMoves = {{1,0}, {0,1}, {-1,0}, {0,-1}};
-            return makeChessMove(board, myPosition, rookMoves, true);
+            return getPossiblePieceMoves(board, myPosition, rookMoves, true);
         }
         if(type == PieceType.QUEEN) {
             int[][] queenMoves = {{1,0}, {0,1}, {-1,0}, {0,-1},{1,1}, {1,-1}, {-1,1}, {-1,-1}};
-            return makeChessMove(board, myPosition, queenMoves, true);
+            return getPossiblePieceMoves(board, myPosition, queenMoves, true);
         }
         if(type == PieceType.KING) {
             int[][] kingMoves = {{1,0}, {0,1}, {-1,0}, {0,-1},{1,1}, {1,-1}, {-1,1}, {-1,-1}};
-            return makeChessMove(board, myPosition, kingMoves, false);
+            return getPossiblePieceMoves(board, myPosition, kingMoves, false);
         }
         if(type == PieceType.KNIGHT) {
             int[][] knightMoves = {{2,1}, {2,-1}, {-2,1}, {-2,-1},{1,2}, {1,-2}, {-1,2}, {-1,-2}};
-            return makeChessMove(board, myPosition, knightMoves, false);
+            return getPossiblePieceMoves(board, myPosition, knightMoves, false);
         }
         if(type == PieceType.PAWN) {
-            return makePawnMove(board, myPosition);
+            return getPossiblePawnMoves(board, myPosition);
         }
         return List.of();
+    }
+
+    private Collection<ChessMove> getPossiblePieceMoves(ChessBoard board, ChessPosition myPosition, int[][] moveList, boolean allowRange) {
+        Collection<ChessMove> moves = new ArrayList<>();
+        for(int[] moveDirection : moveList) {
+            int row = myPosition.getRow() + moveDirection[0];
+            int col = myPosition.getColumn() + moveDirection[1];
+            boolean validSquare = true;
+            while (col >= 1 && col <= 8 && row >= 1 && row <= 8 && validSquare) {
+                ChessPosition currentPosition = new ChessPosition(row, col);
+                if (board.getPiece(currentPosition) == null) {
+                    moves.add(new ChessMove(myPosition, currentPosition, null));
+                } else if (board.getPiece(currentPosition).pieceColor != this.pieceColor) {
+                    moves.add(new ChessMove(myPosition, currentPosition, null));
+                    validSquare = false;
+                } else {
+                    validSquare = false;
+                }
+                if(!allowRange) {
+                    validSquare = false;
+                }
+                row += moveDirection[0];
+                col += moveDirection[1];
+            }
+        }
+        return moves;
+    }
+
+    private Collection<ChessMove> getPossiblePawnMoves(ChessBoard board, ChessPosition myPosition) {
+        Collection<ChessMove> moves = new ArrayList<ChessMove>();
+        int row = myPosition.getRow();
+        int col = myPosition.getColumn();
+        int direction = (pieceColor == ChessGame.TeamColor.WHITE)
+                ? 1
+                : -1;
+        //Check if an extra starting move is available
+        if((row == 2 || row == 7) && row + (2 * direction) < 8 && row + (2 * direction) > 0) {
+            ChessPosition startingExtraSquare = new ChessPosition(row + (2 * direction),col );
+            if(board.getPiece(startingExtraSquare) == null && board.getPiece(new ChessPosition(row + direction, col)) == null) {
+                moves.add(new ChessMove(myPosition, startingExtraSquare, null));
+            }
+        }
+        //Check if one square forward move is available and if results in promotion
+        ChessPosition nextSquare = new ChessPosition(row + direction, col);
+        if(board.getPiece(nextSquare) == null) {
+            moves.addAll(pawnPromotionCheck(myPosition, nextSquare));
+        }
+        //checking if pawn can attack to the left and if it results in promotion
+        ChessPosition leftAttackingSquare = new ChessPosition(row + direction, col - 1);
+        if(col > 1 && board.getPiece(leftAttackingSquare) != null && board.getPiece(leftAttackingSquare).pieceColor != pieceColor) {
+            moves.addAll(pawnPromotionCheck(myPosition, leftAttackingSquare));
+        }
+        //checking if pawn can attack to the right and if it results in promotion
+        ChessPosition rightAttackingSquare = new ChessPosition(row + direction,col + 1);
+        if(col < 8 && board.getPiece(rightAttackingSquare) != null && board.getPiece(rightAttackingSquare).pieceColor != pieceColor) {
+            moves.addAll(pawnPromotionCheck(myPosition, rightAttackingSquare));
+
+        }
+        return moves;
+    }
+
+    private Collection<ChessMove> pawnPromotionCheck(ChessPosition startPosition, ChessPosition endPosition) {
+        Collection<ChessMove> moves = new ArrayList<ChessMove>();
+        if(endPosition.getRow() == 8 || endPosition.getRow() == 1) {
+            moves.add(new ChessMove(startPosition, endPosition, PieceType.BISHOP));
+            moves.add(new ChessMove(startPosition, endPosition, PieceType.KNIGHT));
+            moves.add(new ChessMove(startPosition, endPosition, PieceType.ROOK));
+            moves.add(new ChessMove(startPosition, endPosition, PieceType.QUEEN));
+        }
+        else {
+            moves.add(new ChessMove(startPosition, endPosition, null));
+        }
+        return moves;
     }
 
     @Override

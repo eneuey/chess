@@ -47,10 +47,7 @@ public class ServerFacade {
     }
 
     public void playGame(Integer gameListOrder, String playerColor) {
-        if(!currentGames.containsKey(gameListOrder)) {
-            throw new ResponseException(ResponseException.Code.ClientError,
-                    String.format("No game number %d exists", gameListOrder));
-        }
+        assertValidGameListOrder(gameListOrder);
         Integer gameID = currentGames.get(gameListOrder);
         httpCommunicator.joinGame(gameID, playerColor);
         webSocketCommunicator.connect(gameID, authToken);
@@ -66,12 +63,15 @@ public class ServerFacade {
 //    }
 
     public void requestBoard(Integer gameListOrder) {
-        if(!currentGames.containsKey(gameListOrder)) {
-            throw new ResponseException(ResponseException.Code.ClientError,
-                    String.format("No game number %d exists", gameListOrder));
-        }
+        assertValidGameListOrder(gameListOrder);
         Integer gameID = currentGames.get(gameListOrder);
         webSocketCommunicator.connect(gameID, authToken);
+    }
+
+    public void leaveGame(Integer gameListOrder) {
+        assertValidGameListOrder(gameListOrder);
+        Integer gameID = currentGames.get(gameListOrder);
+        webSocketCommunicator.leave(gameID, authToken);
     }
 
     private String createGameList(ArrayList<GameDataResponse> games) {
@@ -91,5 +91,12 @@ public class ServerFacade {
             currentGames.put(gameListOrder, gameID);
         }
         return gameList.toString();
+    }
+
+    private void assertValidGameListOrder(Integer gameListOrder) {
+        if(!currentGames.containsKey(gameListOrder)) {
+            throw new ResponseException(ResponseException.Code.ClientError,
+                    String.format("No game number %d exists", gameListOrder));
+        }
     }
 }

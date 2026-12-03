@@ -13,6 +13,7 @@ public class BoardRenderer {
         String[][] generatedBoard = generateBoard(board);
         System.out.println();
         printColumnLabel(color);
+        System.out.println();
         if(color == ChessGame.TeamColor.WHITE) {
             for(int i = generatedBoard.length - 1; i >= 0; i--) {
                 System.out.print(SET_BG_COLOR_DARK_GREY + EM_SPACE + (i + 1) + " " + RESET_BG_COLOR);
@@ -81,6 +82,6 @@ public class BoardRenderer {
                 System.out.print(" " + (char)(97 + i) + EM_SPACE);
             }
         }
-        System.out.println(EMPTY + RESET_BG_COLOR);
+        System.out.print(EMPTY + RESET_BG_COLOR);
     }
 }

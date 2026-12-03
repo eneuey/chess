@@ -28,7 +28,7 @@ public class WebSocketService {
         return gameStorage.getGame(gameID).game();
     }
 
-    public ChessGame.TeamColor getPlayerColor(int gameID, String authToken) throws Exception{
+    public ChessGame.TeamColor getPlayerColor(int gameID, String authToken) throws DataAccessException {
         String username = authStorage.getAuth(authToken).username();
         GameData gameData = gameStorage.getGame(gameID);
         if(Objects.equals(gameData.blackUsername(), username)) {
@@ -36,6 +36,21 @@ public class WebSocketService {
         }
         else {
             return ChessGame.TeamColor.WHITE;
+        }
+    }
+
+    public void removePlayerFromGame(Integer gameID, String authToken) throws DataAccessException {
+        String username = authStorage.getAuth(authToken).username();
+        GameData currentGameData = gameStorage.getGame(gameID);
+        if(Objects.equals(currentGameData.whiteUsername(), username)) {
+            GameData updatedGameData = new GameData(gameID, null, currentGameData.blackUsername(),
+                    currentGameData.gameName(), currentGameData.game());
+            gameStorage.updateGame(gameID, updatedGameData);
+        }
+        if(Objects.equals(currentGameData.blackUsername(), username)) {
+            GameData updatedGameData = new GameData(gameID, currentGameData.whiteUsername(), null,
+                    currentGameData.gameName(), currentGameData.game());
+            gameStorage.updateGame(gameID, updatedGameData);
         }
     }
 }

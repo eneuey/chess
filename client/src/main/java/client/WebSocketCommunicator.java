@@ -41,8 +41,9 @@ public class WebSocketCommunicator extends Endpoint {
 
     }
 
-    public void leave() {
-
+    public void leave(Integer gameID, String authToken) {
+        UserGameCommand leaveCommand = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID);
+        send(gson.toJson(leaveCommand));
     }
 
     public void resign() {

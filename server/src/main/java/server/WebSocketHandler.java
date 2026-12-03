@@ -40,6 +40,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         UserGameCommand userGameCommand = gson.fromJson(ctx.message(), UserGameCommand.class);
         switch (userGameCommand.getCommandType()) {
             case CONNECT -> connect(userGameCommand, ctx);
+            case LEAVE -> leave(userGameCommand, ctx);
         }
     }
 
@@ -52,13 +53,27 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             LoadGameMessage serverMessage = new LoadGameMessage(game, playerColor);
             ctx.send(gson.toJson(serverMessage));
             if(activeGames.containsKey(gameID) && !activeGames.get(gameID).contains(ctx)) {
-                //TODO: send notification message to all clients
+                //TODO: send notification message to all other clients
             }
             else {
                 activeGames.computeIfAbsent(gameID, k -> new ArrayList<>()).add(ctx);
             }
         } catch (Exception ex) {
             // TODO: send error message
+        }
+    }
+
+    private void leave(UserGameCommand userGameCommand, WsMessageContext ctx) {
+        String authToken = userGameCommand.getAuthToken();
+        Integer gameID = userGameCommand.getGameID();
+        try {
+            if (activeGames.containsKey(gameID)) {
+                activeGames.get(gameID).remove(ctx);
+            }
+            service.removePlayerFromGame(gameID, authToken);
+            // TODO: send notification message to all other clients
+        } catch (Exception ex) {
+            //TODO: send error message
         }
     }
 

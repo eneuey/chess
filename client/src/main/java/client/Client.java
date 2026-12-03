@@ -140,7 +140,7 @@ public class Client implements ServerMessageObserver {
     private void runGame(Integer gameListOrder) {
         Scanner scanner = new Scanner(System.in);
         String result = "";
-        while(!result.equals("leave")) {
+        while(!result.equals("Left Game. Play again soon!")) {
             printPrompt();
             String line = scanner.nextLine();
             try {
@@ -159,7 +159,7 @@ public class Client implements ServerMessageObserver {
         return switch (command) {
             case "help" -> help();
             case "redraw" -> redrawBoard(gameListOrder);
-            case "leave" -> "leave";
+            case "leave" -> leave(gameListOrder);
             default -> throw new ResponseException(ResponseException.Code.ClientError,
                     "Unknown command. Type \"help\" for a list of commands");
         };
@@ -167,7 +167,12 @@ public class Client implements ServerMessageObserver {
 
     private String redrawBoard(Integer gameListOrder) {
         server.requestBoard(gameListOrder);
-        return "";
+        return "Redrawing board...";
+    }
+
+    private String leave(Integer gameListOrder) {
+        server.leaveGame(gameListOrder);
+        return "Left Game. Play again soon!";
     }
 
      private String quit() {

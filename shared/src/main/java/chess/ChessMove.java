@@ -1,5 +1,6 @@
 package chess;
 
+import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -45,7 +46,10 @@ public class ChessMove {
 
     @Override
     public String toString() {
-        return String.format("%s%s%s", startPosition, endPosition, promotionPiece);
+        String promotion = (promotionPiece == null)
+                ? ""
+                : "promoting to a " + promotionPiece.toString().toLowerCase();
+        return String.format("%s to %s %s", startPosition, endPosition, promotion);
     }
 
     @Override

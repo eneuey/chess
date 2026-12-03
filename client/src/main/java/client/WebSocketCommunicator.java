@@ -1,6 +1,5 @@
 package client;
 
-import chess.ChessGame;
 import chess.ChessMove;
 import client.exception.ResponseException;
 import com.google.gson.Gson;

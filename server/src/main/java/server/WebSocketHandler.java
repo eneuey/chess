@@ -100,11 +100,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         Integer gameID = makeMoveCommand.getGameID();
         String authToken = makeMoveCommand.getAuthToken();
         try {
+            String username = service.getUsername(authToken);
             service.makeMove(gameID, move);
-            ChessGame.TeamColor playerColor = service.getPerspective(gameID, authToken);
             ChessGame game = service.getGame(gameID);
-            LoadGameMessage loadGameMessage = new LoadGameMessage(game, playerColor);
-            ctx.send(gson.toJson(loadGameMessage));
+            loadGameForAll(gameID, game);
+            notifyOthers(String.format("%s moved %s", username, move.toString()), gameID, ctx);
         } catch (InvalidMoveException ex) {
             sendErrorMessage("Invalid move", ctx);
         } catch (Exception ex) {
@@ -117,8 +117,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         ctx.send(gson.toJson(errorMessage));
     }
 
-    private void loadGameForAll() {
-
+    private void loadGameForAll(Integer gameID, ChessGame game) {
+        List<GameUser> users = activeGames.get(gameID);
+        for(GameUser user : users) {
+            LoadGameMessage loadGameMessage = new LoadGameMessage(game, user.perspective());
+            WsMessageContext ctx = user.ctx();
+            ctx.send(gson.toJson(loadGameMessage));
+        }
     }
 
     private void notifyAll(String message, Integer gameID) {
@@ -135,7 +140,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         NotificationMessage notificationMessage = new NotificationMessage(message);
         for(GameUser user : users) {
             WsMessageContext currentCtx = user.ctx();
-            if(currentCtx != ctx) {
+            if(!Objects.equals(currentCtx, ctx)) {
                 currentCtx.send(gson.toJson(notificationMessage));
             }
         }

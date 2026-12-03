@@ -1,12 +1,10 @@
 package server;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import dataaccess.*;
-import dataaccess.sql.SQLAuthDAO;
-import dataaccess.sql.SQLGameDAO;
-import dataaccess.sql.SQLUserDAO;
 import io.javalin.websocket.*;
 import service.WebSocketService;
 import websocket.commands.MakeMoveCommand;
@@ -14,17 +12,17 @@ import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
-import websocket.messages.ServerMessage;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
     private final WebSocketService service;
     private final Gson gson;
-    private HashMap<Integer, List<WsMessageContext>> activeGames;
+    private HashMap<Integer, List<GameUser>> activeGames;
 
     public WebSocketHandler() {
         service = new WebSocketService();
@@ -52,22 +50,29 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String authToken = userGameCommand.getAuthToken();
         Integer gameID = userGameCommand.getGameID();
         try {
-            ChessGame.TeamColor playerColor = service.getPlayerColor(gameID, authToken);
+            ChessGame.TeamColor perspective = service.getPerspective(gameID, authToken);
             ChessGame game = service.getGame(gameID);
-            LoadGameMessage loadGameMessage = new LoadGameMessage(game, playerColor);
+            LoadGameMessage loadGameMessage = new LoadGameMessage(game, perspective);
             ctx.send(gson.toJson(loadGameMessage));
+            String username = service.getUsername(authToken);
+            GameUser gameUser = new GameUser(username, perspective, service.isPlayer(gameID, authToken), ctx);
             if(!activeGames.containsKey(gameID)) {
-                List<WsMessageContext> gameUsers = new ArrayList<>();
-                gameUsers.add(ctx);
+                List<GameUser> gameUsers = new ArrayList<>();
+                gameUsers.add(gameUser);
                 activeGames.put(gameID, gameUsers);
             }
-            else if(!activeGames.get(gameID).contains(ctx)) {
-                String username = service.getUsername(authToken);
-                sendNotificationMessage(String.format("%s has joined the game.", username), gameID);
-                activeGames.get(gameID).add(ctx);
+            else if(!activeGames.get(gameID).contains(gameUser)) {
+                String userPerspective = (perspective == ChessGame.TeamColor.WHITE)
+                        ? "white"
+                        : "black";
+                String userRole = (gameUser.isPlayer())
+                        ? userPerspective
+                        : "an observer";
+                notifyAll(String.format("%s has joined the game as %s.", username, userRole), gameID);
+                activeGames.get(gameID).add(gameUser);
             }
         } catch (Exception ex) {
-            sendErrorMessage("Internal error: Could not get game", ctx);
+            sendErrorMessage("Internal error: Could not connect to game", ctx);
         }
     }
 
@@ -75,14 +80,15 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String authToken = userGameCommand.getAuthToken();
         Integer gameID = userGameCommand.getGameID();
         try {
-            activeGames.get(gameID).remove(ctx);
+            List<GameUser> gameUsers = activeGames.get(gameID);
+            gameUsers.removeIf(user -> Objects.equals(user.ctx(), ctx));
             service.removePlayerFromGame(gameID, authToken);
             if(activeGames.get(gameID).isEmpty()) {
                 activeGames.remove(gameID);
             }
             else {
                 String username = service.getUsername(authToken);
-                sendNotificationMessage(String.format("%s has left the game.", username), gameID);
+                notifyOthers(String.format("%s has left the game.", username), gameID, ctx);
             }
         } catch (Exception ex) {
             sendErrorMessage("Internal error: failed to leave", ctx);
@@ -90,8 +96,20 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     }
 
     private void makeMove(MakeMoveCommand makeMoveCommand, WsMessageContext ctx) {
-        NotificationMessage msg = new NotificationMessage(makeMoveCommand.getMove().toString());
-        ctx.send(gson.toJson(msg));
+        ChessMove move = makeMoveCommand.getMove();
+        Integer gameID = makeMoveCommand.getGameID();
+        String authToken = makeMoveCommand.getAuthToken();
+        try {
+            service.makeMove(gameID, move);
+            ChessGame.TeamColor playerColor = service.getPerspective(gameID, authToken);
+            ChessGame game = service.getGame(gameID);
+            LoadGameMessage loadGameMessage = new LoadGameMessage(game, playerColor);
+            ctx.send(gson.toJson(loadGameMessage));
+        } catch (InvalidMoveException ex) {
+            sendErrorMessage("Invalid move", ctx);
+        } catch (Exception ex) {
+            sendErrorMessage("Internal error: could not make move", ctx);
+        }
     }
 
     private void sendErrorMessage(String message, WsMessageContext ctx) {
@@ -99,11 +117,27 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         ctx.send(gson.toJson(errorMessage));
     }
 
-    private void sendNotificationMessage(String message, Integer gameID) {
-        List<WsMessageContext> users = activeGames.get(gameID);
+    private void loadGameForAll() {
+
+    }
+
+    private void notifyAll(String message, Integer gameID) {
+        List<GameUser> users = activeGames.get(gameID);
         NotificationMessage notificationMessage = new NotificationMessage(message);
-        for(WsMessageContext ctx : users) {
+        for(GameUser user : users) {
+            WsMessageContext ctx = user.ctx();
             ctx.send(gson.toJson(notificationMessage));
+        }
+    }
+
+    private void notifyOthers(String message, Integer gameID, WsMessageContext ctx) {
+        List<GameUser> users = activeGames.get(gameID);
+        NotificationMessage notificationMessage = new NotificationMessage(message);
+        for(GameUser user : users) {
+            WsMessageContext currentCtx = user.ctx();
+            if(currentCtx != ctx) {
+                currentCtx.send(gson.toJson(notificationMessage));
+            }
         }
     }
 

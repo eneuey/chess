@@ -1,15 +1,14 @@
 package service;
 
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.InvalidMoveException;
 import dataaccess.*;
 import dataaccess.sql.SQLAuthDAO;
 import dataaccess.sql.SQLGameDAO;
 import dataaccess.sql.SQLUserDAO;
 import exception.DataAccessException;
-import exception.UnauthorizedException;
-import io.javalin.websocket.WsMessageContext;
 import model.GameData;
-import websocket.commands.UserGameCommand;
 
 import java.util.Objects;
 
@@ -28,7 +27,7 @@ public class WebSocketService {
         return gameStorage.getGame(gameID).game();
     }
 
-    public ChessGame.TeamColor getPlayerColor(int gameID, String authToken) throws DataAccessException {
+    public ChessGame.TeamColor getPerspective(int gameID, String authToken) throws DataAccessException {
         String username = authStorage.getAuth(authToken).username();
         GameData gameData = gameStorage.getGame(gameID);
         if(Objects.equals(gameData.blackUsername(), username)) {
@@ -56,5 +55,20 @@ public class WebSocketService {
                     currentGameData.gameName(), currentGameData.game());
             gameStorage.updateGame(gameID, updatedGameData);
         }
+    }
+
+    public void makeMove(Integer gameID, ChessMove move) throws DataAccessException, InvalidMoveException {
+        GameData currentGameData = gameStorage.getGame(gameID);
+        ChessGame game = currentGameData.game();
+        game.makeMove(move);
+        GameData updatedGameData = new GameData(gameID, currentGameData.whiteUsername(),
+                currentGameData.blackUsername(), currentGameData.gameName(), game);
+        gameStorage.updateGame(gameID, updatedGameData);
+    }
+
+    public boolean isPlayer(Integer gameID, String authToken) throws DataAccessException {
+        GameData gameData = gameStorage.getGame(gameID);
+        String username = getUsername(authToken);
+        return Objects.equals(gameData.whiteUsername(), username) || Objects.equals(gameData.blackUsername(), username);
     }
 }

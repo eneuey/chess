@@ -48,8 +48,9 @@ public class WebSocketCommunicator extends Endpoint {
         send(gson.toJson(leaveCommand));
     }
 
-    public void resign() {
-
+    public void resign(Integer gameID, String authToken) {
+        UserGameCommand resignCommand = new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID);
+        send(gson.toJson(resignCommand));
     }
 
     private void send(String msg) throws ResponseException {

@@ -66,6 +66,22 @@ public class WebSocketService {
         gameStorage.updateGame(gameID, updatedGameData);
     }
 
+    public void resign(int gameID, String authToken) throws Exception {
+        GameData currentGameData = gameStorage.getGame(gameID);
+        ChessGame game = currentGameData.game();
+        if(isPlayer(gameID, authToken)) {
+            ChessGame.TeamColor resignationColor = getPerspective(gameID, authToken);
+            game.resign(resignationColor);
+            GameData updatedGameData = new GameData(gameID, currentGameData.whiteUsername(),
+                    currentGameData.blackUsername(), currentGameData.gameName(), game);
+            gameStorage.updateGame(gameID, updatedGameData);
+        }
+        else {
+            throw new Exception("Player not in game");
+        }
+
+    }
+
     public boolean isPlayer(Integer gameID, String authToken) throws DataAccessException {
         GameData gameData = gameStorage.getGame(gameID);
         String username = getUsername(authToken);

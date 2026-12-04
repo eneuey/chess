@@ -162,6 +162,7 @@ public class Client implements ServerMessageObserver {
             case "help" -> help();
             case "redraw" -> redrawBoard(gameListOrder);
             case "move" -> move(gameListOrder, parameters);
+            case "resign" -> resign(gameListOrder);
             case "leave" -> leave(gameListOrder);
             default -> throw new ResponseException(ResponseException.Code.ClientError,
                     "Unknown command. Type \"help\" for a list of commands");
@@ -209,6 +210,25 @@ public class Client implements ServerMessageObserver {
             default -> throw new ResponseException(ResponseException.Code.ClientError,
                     "Must enter a valid piece type or leave blank");
         };
+    }
+
+    private String resign(Integer gameListOrder) {
+        assertNotObserver();
+        String response = "";
+        while(!response.equals("y")) {
+            System.out.print("Are you sure you want to resign? (y/n): ");
+            Scanner scanner = new Scanner(System.in);
+            response = scanner.nextLine();
+            if(response.equals("n")) {
+                return "Keep on fighting soldier";
+            }
+        }
+        server.resign(gameListOrder);
+        return """
+                Courage doesn't always roar.
+                Sometimes courage is the quiet voice
+                at the end of the day saying,
+                'I will try again tomorrow.'""";
     }
 
     private String leave(Integer gameListOrder) {

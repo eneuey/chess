@@ -54,15 +54,6 @@ public class ServerFacade {
         webSocketCommunicator.connect(gameID, authToken);
     }
 
-//    public void observeGame(Integer gameListOrder) {
-//        if(!currentGames.containsKey(gameListOrder)) {
-//            throw new ResponseException(ResponseException.Code.ClientError,
-//                    String.format("No game number %d exists", gameListOrder));
-//        }
-//        Integer gameID = currentGames.get(gameListOrder);
-//        webSocketCommunicator.connect(gameID, authToken);
-//    }
-
     public void requestBoard(Integer gameListOrder) {
         assertValidGameListOrder(gameListOrder);
         Integer gameID = currentGames.get(gameListOrder);
@@ -79,6 +70,12 @@ public class ServerFacade {
         assertValidGameListOrder(gameListOrder);
         Integer gameID = currentGames.get(gameListOrder);
         webSocketCommunicator.makeMove(gameID, authToken, move);
+    }
+
+    public void resign(Integer gameListOrder) {
+        assertValidGameListOrder(gameListOrder);
+        Integer gameID = currentGames.get(gameListOrder);
+        webSocketCommunicator.resign(gameID, authToken);
     }
 
     private String createGameList(ArrayList<GameDataResponse> games) {

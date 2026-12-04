@@ -45,6 +45,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             case CONNECT -> connect(userGameCommand, ctx);
             case LEAVE -> leave(userGameCommand, ctx);
             case MAKE_MOVE -> makeMove((MakeMoveCommand) userGameCommand, ctx);
+            case RESIGN -> resign(userGameCommand, ctx);
         }
     }
 
@@ -105,13 +106,42 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         try {
             String username = service.getUsername(authToken);
             service.makeMove(gameID, move);
-            ChessGame game = service.getGameData(gameID).game();
+            GameData gameData = service.getGameData(gameID);
+            ChessGame.TeamColor opponentColor = (service.getPerspective(gameID, authToken) == ChessGame.TeamColor.WHITE)
+                    ? ChessGame.TeamColor.BLACK
+                    : ChessGame.TeamColor.WHITE;
+            String opponentUsername = (opponentColor == ChessGame.TeamColor.WHITE)
+                    ? gameData.whiteUsername()
+                    : gameData.blackUsername();
+            ChessGame game = gameData.game();
             loadGameForAll(gameID, game);
-            notifyOthers(String.format("%s moved %s", username, move.toString()), gameID, ctx);
+            notifyOthers(String.format("%s moved %s", username, move), gameID, ctx);
+            if(game.isInCheckmate(opponentColor)) {
+                notifyAll(String.format("%s is in checkmate! Game is over and %s wins!", opponentUsername, username), gameID);
+            }
+            else if(game.isInCheck(opponentColor)) {
+                notifyAll(String.format("%s is in check!", opponentUsername), gameID);
+            }
+            else if(game.isInStalemate(opponentColor)) {
+                notifyAll(String.format("%s is in stalemate! Game ends in a tie!", opponentUsername), gameID);
+            }
         } catch (InvalidMoveException ex) {
             sendErrorMessage("Invalid move", ctx);
         } catch (Exception ex) {
             sendErrorMessage("Internal error: could not make move", ctx);
+        }
+    }
+
+    private void resign(UserGameCommand userGameCommand, WsMessageContext ctx) {
+        String authToken = userGameCommand.getAuthToken();
+        Integer gameID = userGameCommand.getGameID();
+        try {
+            service.resign(gameID, authToken);
+            String username = service.getUsername(authToken);
+            String opponentUsername = getOpponentUsername(gameID, authToken);
+            notifyAll(String.format("%s resigned! Game is over and %s wins!", username, opponentUsername), gameID);
+        } catch (Exception ex) {
+            sendErrorMessage("Internal error: resignation failed", ctx);
         }
     }
 
@@ -149,6 +179,16 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 currentCtx.send(gson.toJson(notificationMessage));
             }
         }
+    }
+
+    private String getOpponentUsername(Integer gameID, String authToken) throws DataAccessException {
+        GameData gameData = service.getGameData(gameID);
+        ChessGame.TeamColor opponentColor = (service.getPerspective(gameID, authToken) == ChessGame.TeamColor.WHITE)
+                ? ChessGame.TeamColor.BLACK
+                : ChessGame.TeamColor.WHITE;
+        return (opponentColor == ChessGame.TeamColor.WHITE)
+                ? gameData.whiteUsername()
+                : gameData.blackUsername();
     }
 
     @Override

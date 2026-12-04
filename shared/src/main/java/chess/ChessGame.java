@@ -13,15 +13,18 @@ import java.util.Objects;
 public class ChessGame {
     private ChessBoard board;
     private TeamColor teamTurn;
+    private TeamColor resignationColor;
 
     public ChessGame() {
         board = new ChessBoard();
         board.resetBoard();
         teamTurn = TeamColor.WHITE;
+        resignationColor = null;
     }
     public ChessGame(ChessGame other) {
         this.board = new ChessBoard(other.board);
         this.teamTurn = other.teamTurn;
+        this.resignationColor = other.resignationColor;
     }
 
     /**
@@ -38,6 +41,10 @@ public class ChessGame {
      */
     public void setTeamTurn(TeamColor team) {
         teamTurn = team;
+    }
+
+    public void resign(TeamColor resignationColor) {
+        this.resignationColor = resignationColor;
     }
 
     /**
@@ -79,7 +86,7 @@ public class ChessGame {
     public void makeMove(ChessMove move) throws InvalidMoveException {
         ChessPosition startingPosition = move.getStartPosition();
         Collection<ChessMove> possibleMoves = validMoves(startingPosition);
-        if(board.getPiece(startingPosition) != null && board.getPiece(startingPosition).getTeamColor() == teamTurn && possibleMoves.contains(move)) {
+        if(resignationColor == null && board.getPiece(startingPosition) != null && board.getPiece(startingPosition).getTeamColor() == teamTurn && possibleMoves.contains(move)) {
             movePiece(move);
             teamTurn = (teamTurn == TeamColor.WHITE)
                     ? TeamColor.BLACK

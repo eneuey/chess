@@ -126,7 +126,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 notifyAll(String.format("%s is in stalemate! Game ends in a tie!", opponentUsername), gameID);
             }
         } catch (InvalidMoveException ex) {
-            sendErrorMessage("Invalid move", ctx);
+            sendErrorMessage(ex.getMessage(), ctx);
         } catch (Exception ex) {
             sendErrorMessage("Internal error: could not make move", ctx);
         }

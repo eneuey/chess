@@ -86,15 +86,31 @@ public class ChessGame {
     public void makeMove(ChessMove move) throws InvalidMoveException {
         ChessPosition startingPosition = move.getStartPosition();
         Collection<ChessMove> possibleMoves = validMoves(startingPosition);
-        if(resignationColor == null && board.getPiece(startingPosition) != null && board.getPiece(startingPosition).getTeamColor() == teamTurn && possibleMoves.contains(move)) {
-            movePiece(move);
-            teamTurn = (teamTurn == TeamColor.WHITE)
-                    ? TeamColor.BLACK
-                    : TeamColor.WHITE;
+        if(resignationColor != null) {
+            String playerColor = (resignationColor == TeamColor.WHITE)
+                    ? "White"
+                    : "Black";
+            throw new InvalidMoveException(String.format("Game is over. %s resigned", playerColor));
         }
-        else {
+        else if(board.getPiece(startingPosition) == null || !possibleMoves.contains(move)) {
             throw new InvalidMoveException("Invalid Move");
         }
+        else if(board.getPiece(startingPosition).getTeamColor() != teamTurn) {
+            throw new InvalidMoveException("Not your turn");
+        }
+        movePiece(move);
+        teamTurn = (teamTurn == TeamColor.WHITE)
+                ? TeamColor.BLACK
+                : TeamColor.WHITE;
+//        if(resignationColor == null && board.getPiece(startingPosition) != null && board.getPiece(startingPosition).getTeamColor() == teamTurn && possibleMoves.contains(move)) {
+//            movePiece(move);
+//            teamTurn = (teamTurn == TeamColor.WHITE)
+//                    ? TeamColor.BLACK
+//                    : TeamColor.WHITE;
+//        }
+//        else {
+//            throw new InvalidMoveException("Invalid Move");
+//        }
     }
 
     /**

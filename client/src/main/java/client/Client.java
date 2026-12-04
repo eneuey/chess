@@ -20,7 +20,7 @@ public class Client implements ServerMessageObserver {
 
     private String playerUsername;
     private String opponentUsername;
-    private ChessGame.TeamColor playerColor;
+    private ChessGame.TeamColor playerColor = ChessGame.TeamColor.WHITE;
     private ChessBoard board;
 
     public Client(String serverURL) {

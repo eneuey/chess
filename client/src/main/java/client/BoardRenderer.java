@@ -8,8 +8,8 @@ import java.util.Collection;
 import static ui.EscapeSequences.*;
 
 public class BoardRenderer {
-    private final int BOARD_SIZE = 8;
-    private final String COLUMNS = "abcdefgh";
+    private static final int BOARD_SIZE = 8;
+    private static final String COLUMNS = "abcdefgh";
 
     public String render(ChessBoard board, ChessGame.TeamColor perspective, String whiteUsername, String blackUsername) {
         StringBuilder builder = new StringBuilder();
@@ -32,7 +32,11 @@ public class BoardRenderer {
                         .append(RESET_BG_COLOR);
                 isLightSquare = !isLightSquare;
             }
-            builder.append(SET_BG_COLOR_DARK_GREY).append(" ").append(rowIndex).append(EM_SPACE).append(RESET_BG_COLOR).append(System.lineSeparator());
+            builder.append(SET_BG_COLOR_DARK_GREY)
+                    .append(" ").append(rowIndex)
+                    .append(EM_SPACE)
+                    .append(RESET_BG_COLOR)
+                    .append(System.lineSeparator());
         }
         builder.append(getColumnLabel(perspective))
                 .append(getDisplayUsername(whiteUsername, blackUsername, perspective));
@@ -121,7 +125,11 @@ public class BoardRenderer {
                 builder.append(getDisplayPiece(board.getPiece(currentPos))).append(RESET_BG_COLOR);
                 isLightSquare = !isLightSquare;
             }
-            builder.append(SET_BG_COLOR_DARK_GREY).append(" ").append(rowIndex).append(EM_SPACE).append(RESET_BG_COLOR).append(System.lineSeparator());
+            builder.append(SET_BG_COLOR_DARK_GREY)
+                    .append(" ").append(rowIndex)
+                    .append(EM_SPACE)
+                    .append(RESET_BG_COLOR)
+                    .append(System.lineSeparator());
         }
         builder.append(getColumnLabel(perspective))
                 .append(getDisplayUsername(whiteUsername, blackUsername, perspective));

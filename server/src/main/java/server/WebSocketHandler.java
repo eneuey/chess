@@ -105,7 +105,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String authToken = makeMoveCommand.getAuthToken();
         try {
             String username = service.getUsername(authToken);
-            service.makeMove(gameID, move);
+            service.makeMove(gameID, authToken, move);
             GameData gameData = service.getGameData(gameID);
             ChessGame.TeamColor opponentColor = (service.getPerspective(gameID, authToken) == ChessGame.TeamColor.WHITE)
                     ? ChessGame.TeamColor.BLACK
@@ -140,6 +140,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             String username = service.getUsername(authToken);
             String opponentUsername = getOpponentUsername(gameID, authToken);
             notifyAll(String.format("%s resigned! Game is over and %s wins!", username, opponentUsername), gameID);
+        } catch (InvalidMoveException ex) {
+            sendErrorMessage(ex.getMessage(), ctx);
         } catch (Exception ex) {
             sendErrorMessage("Internal error: resignation failed", ctx);
         }

@@ -160,6 +160,10 @@ public class ChessGame {
         return board;
     }
 
+    public TeamColor getResignationColor() {
+        return resignationColor;
+    }
+
     private boolean noTeamValidMoves(TeamColor teamColor) {
         boolean noValidTeamMoves = true;
         for(int i = 1; i <= 8; i++) {

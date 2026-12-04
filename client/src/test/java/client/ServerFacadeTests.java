@@ -1,6 +1,7 @@
 package client;
 
 import client.exception.ResponseException;
+import model.GameDataResponse;
 import org.junit.jupiter.api.*;
 import static org.junit.jupiter.api.Assertions.*;
 import server.Server;
@@ -9,6 +10,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
 
 
 public class ServerFacadeTests {
@@ -83,25 +85,22 @@ public class ServerFacadeTests {
         assertDoesNotThrow(() -> facade.createGame("facadeTestGame"));
     }
 
-//    @Test
-//    public void listGamesSuccess() {
-//        assertDoesNotThrow(() -> facade.createGame("facadeTestGame"));
-//        assertDoesNotThrow(() -> {
-//            String response = facade.listGames();
-//            String expected = String.format("1) facadeTestGame%n" +
-//                    "   White Player: Not assigned%n" +
-//                    "   Black Player: Not assigned");
-//            assertEquals(expected, response);
-//        });
-//    }
+    @Test
+    public void listGamesSuccess() {
+        assertDoesNotThrow(() -> facade.createGame("facadeTestGame"));
+        assertDoesNotThrow(() -> {
+            ArrayList<GameDataResponse> response = facade.listGames();
+            assertEquals(1, response.size());
+        });
+    }
 
-//    @Test
-//    public void listGamesEmptyList() {
-//        assertDoesNotThrow(() -> {
-//            String response = facade.listGames();
-//            assertEquals("No current games", response);
-//        });
-//    }
+    @Test
+    public void listGamesEmptyList() {
+        assertDoesNotThrow(() -> {
+            ArrayList<GameDataResponse> response = facade.listGames();
+            assertEquals(0, response.size());
+        });
+    }
 
     @Test
     public void playGameSuccess() {
@@ -137,22 +136,6 @@ public class ServerFacadeTests {
                 () -> facade.joinGame(1, "WHITE"));
         assertEquals("Error: already taken", ex.getMessage());
     }
-
-//    @Test
-//    public void observeGameSuccess() {
-//        assertDoesNotThrow(() -> facade.createGame("facadeTestGame"));
-//        assertDoesNotThrow(() -> facade.listGames());
-//        assertDoesNotThrow(() -> facade.observeGame(1));
-//    }
-//
-//    @Test
-//    public void observeGameDoesNotExist() {
-//        assertDoesNotThrow(() -> facade.createGame("facadeTestGame"));
-//        assertDoesNotThrow(() -> facade.listGames());
-//        ResponseException ex = assertThrows(ResponseException.class,
-//                () -> facade.observeGame(8));
-//        assertEquals("No game number 8 exists", ex.getMessage());
-//    }
 
     private static void clear() {
         HttpRequest request = HttpRequest.newBuilder()

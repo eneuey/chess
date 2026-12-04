@@ -57,9 +57,17 @@ public class WebSocketService {
         }
     }
 
-    public void makeMove(Integer gameID, ChessMove move) throws DataAccessException, InvalidMoveException {
+    public void makeMove(Integer gameID, String authToken, ChessMove move) throws DataAccessException, InvalidMoveException {
         GameData currentGameData = gameStorage.getGame(gameID);
         ChessGame game = currentGameData.game();
+        if(!isPlayer(gameID, authToken)) {
+            throw new InvalidMoveException("Active user not in game");
+        }
+        ChessGame.TeamColor playerColor = getPerspective(gameID, authToken);
+        ChessGame.TeamColor pieceColor = game.getBoard().getPiece(move.getStartPosition()).getTeamColor();
+        if(playerColor != pieceColor) {
+            throw new InvalidMoveException("Wrong piece color");
+        }
         game.makeMove(move);
         GameData updatedGameData = new GameData(gameID, currentGameData.whiteUsername(),
                 currentGameData.blackUsername(), currentGameData.gameName(), game);
@@ -69,16 +77,20 @@ public class WebSocketService {
     public void resign(int gameID, String authToken) throws Exception {
         GameData currentGameData = gameStorage.getGame(gameID);
         ChessGame game = currentGameData.game();
-        if(isPlayer(gameID, authToken)) {
-            ChessGame.TeamColor resignationColor = getPerspective(gameID, authToken);
-            game.resign(resignationColor);
-            GameData updatedGameData = new GameData(gameID, currentGameData.whiteUsername(),
-                    currentGameData.blackUsername(), currentGameData.gameName(), game);
-            gameStorage.updateGame(gameID, updatedGameData);
+        if(!isPlayer(gameID, authToken)) {
+            throw new InvalidMoveException("Active user not in game");
         }
-        else {
-            throw new Exception("Player not in game");
+        if(game.getResignationColor() != null) {
+            String playerColor = (game.getResignationColor() == ChessGame.TeamColor.WHITE)
+                    ? "White"
+                    : "Black";
+            throw new InvalidMoveException(String.format("Game is over. %s resigned", playerColor));
         }
+        ChessGame.TeamColor resignationColor = getPerspective(gameID, authToken);
+        game.resign(resignationColor);
+        GameData updatedGameData = new GameData(gameID, currentGameData.whiteUsername(),
+                currentGameData.blackUsername(), currentGameData.gameName(), game);
+        gameStorage.updateGame(gameID, updatedGameData);
 
     }
 

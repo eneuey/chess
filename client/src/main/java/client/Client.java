@@ -17,7 +17,11 @@ public class Client implements ServerMessageObserver {
     private final ServerFacade server;
     private final BoardRenderer renderer;
     private State state = State.LOGGEDOUT;
+
     private String playerUsername;
+    private String opponentUsername;
+    private ChessGame.TeamColor playerColor;
+    private ChessBoard board;
 
     public Client(String serverURL) {
         server = new ServerFacade(serverURL, this);
@@ -114,7 +118,7 @@ public class Client implements ServerMessageObserver {
         if(params.length == 2 && (Objects.equals(params[1], "white") || Objects.equals(params[1], "black"))) {
             Integer gameListOrder = getGameNumber(params[0]);
             String playerColor = params[1].toUpperCase();
-            ChessGame.TeamColor perspective = Objects.equals(params[1], "white")
+            this.playerColor = Objects.equals(params[1], "white")
                     ? ChessGame.TeamColor.WHITE
                     : ChessGame.TeamColor.BLACK;
             server.playGame(gameListOrder, playerColor);
@@ -163,6 +167,7 @@ public class Client implements ServerMessageObserver {
             case "redraw" -> redrawBoard(gameListOrder);
             case "move" -> move(gameListOrder, parameters);
             case "resign" -> resign(gameListOrder);
+            case "highlight" -> highlightMoves(parameters);
             case "leave" -> leave(gameListOrder);
             default -> throw new ResponseException(ResponseException.Code.ClientError,
                     "Unknown command. Type \"help\" for a list of commands");
@@ -187,31 +192,6 @@ public class Client implements ServerMessageObserver {
                 "Expected: move <starting square> <ending square> <promotion piece>");
     }
 
-    private ChessMove getChessMove(String startingPos, String endingPos, String promotionPiece) {
-        return new ChessMove(getChessPosition(startingPos), getChessPosition(endingPos), getChessPiece(promotionPiece));
-    }
-
-    private ChessPosition getChessPosition(String pos) {
-        if(pos.matches("[a-h][1-8]")) {
-            int col = pos.charAt(0) - 'a' + 1;
-            int row = pos.charAt(1) - '0';
-            return new ChessPosition(row, col);
-        }
-        throw new ResponseException(ResponseException.Code.ClientError, pos + " is not a valid chess position");
-    }
-
-    private ChessPiece.PieceType getChessPiece(String piece) {
-        return switch(piece) {
-            case "queen", "q" -> ChessPiece.PieceType.QUEEN;
-            case "rook", "r" -> ChessPiece.PieceType.ROOK;
-            case "bishop", "b" -> ChessPiece.PieceType.BISHOP;
-            case "knight", "n", "k" -> ChessPiece.PieceType.KNIGHT;
-            case null -> null;
-            default -> throw new ResponseException(ResponseException.Code.ClientError,
-                    "Must enter a valid piece type or leave blank");
-        };
-    }
-
     private String resign(Integer gameListOrder) {
         assertNotObserver();
         String response = "";
@@ -229,6 +209,17 @@ public class Client implements ServerMessageObserver {
                 Sometimes courage is the quiet voice
                 at the end of the day saying,
                 'I will try again tomorrow.'""";
+    }
+
+    private String highlightMoves(String... params) {
+        if(params.length == 1) {
+            ChessPosition startingPos = getChessPosition(params[0]);
+            if(board == null || opponentUsername == null || playerColor == null) {
+                throw new ResponseException(ResponseException.Code.ClientError, "Error: Cannot fetch board");
+            }
+            return renderer.highlightMoves(board, playerColor, playerUsername, opponentUsername, startingPos);
+        }
+        throw new ResponseException(ResponseException.Code.ClientError, "Expected: highlight <starting square>");
     }
 
     private String leave(Integer gameListOrder) {
@@ -267,13 +258,13 @@ public class Client implements ServerMessageObserver {
                     - move <starting square> <ending square> <promotion piece>
                         * promotion piece may be left blank
                     - resign
-                    - highlight"""
+                    - highlight <starting square>"""
                     + RESET_TEXT_COLOR;
             case OBSERVINGGAME -> SET_TEXT_COLOR_BLUE + """
                     - help
                     - redraw
                     - leave
-                    - highlight"""
+                    - highlight <starting square>"""
                     + RESET_TEXT_COLOR;
         };
     }
@@ -284,6 +275,31 @@ public class Client implements ServerMessageObserver {
         } catch (Throwable ex) {
             throw new ResponseException(ResponseException.Code.ClientError, "Must enter a valid game number");
         }
+    }
+
+    private ChessMove getChessMove(String startingPos, String endingPos, String promotionPiece) {
+        return new ChessMove(getChessPosition(startingPos), getChessPosition(endingPos), getChessPiece(promotionPiece));
+    }
+
+    private ChessPosition getChessPosition(String pos) {
+        if(pos.matches("[a-h][1-8]")) {
+            int col = pos.charAt(0) - 'a' + 1;
+            int row = pos.charAt(1) - '0';
+            return new ChessPosition(row, col);
+        }
+        throw new ResponseException(ResponseException.Code.ClientError, pos + " is not a valid chess position");
+    }
+
+    private ChessPiece.PieceType getChessPiece(String piece) {
+        return switch(piece) {
+            case "queen", "q" -> ChessPiece.PieceType.QUEEN;
+            case "rook", "r" -> ChessPiece.PieceType.ROOK;
+            case "bishop", "b" -> ChessPiece.PieceType.BISHOP;
+            case "knight", "n", "k" -> ChessPiece.PieceType.KNIGHT;
+            case null -> null;
+            default -> throw new ResponseException(ResponseException.Code.ClientError,
+                    "Must enter a valid piece type or leave blank");
+        };
     }
 
     private void printPrompt() {
@@ -310,27 +326,27 @@ public class Client implements ServerMessageObserver {
 
     public void notify(ServerMessage message) throws ResponseException {
         ServerMessage.ServerMessageType messageType = message.getServerMessageType();
+        System.out.println();
         switch (messageType) {
             case LOAD_GAME -> {
                 LoadGameMessage loadGameMessage = (LoadGameMessage) message;
-                System.out.println();
-                renderer.render(loadGameMessage.getGame().getBoard(), loadGameMessage.getPerspective(),
-                        loadGameMessage.getWhiteUsername(), loadGameMessage.getBlackUsername());
-                printPrompt();
+                board = loadGameMessage.getGame().getBoard();
+                opponentUsername = (loadGameMessage.getPerspective() == ChessGame.TeamColor.WHITE)
+                        ? loadGameMessage.getWhiteUsername()
+                        : loadGameMessage.getBlackUsername();
+                System.out.print(renderer.render(loadGameMessage.getGame().getBoard(), loadGameMessage.getPerspective(),
+                        loadGameMessage.getWhiteUsername(), loadGameMessage.getBlackUsername()));
             }
             case ERROR -> {
                 ErrorMessage errorMessage = (ErrorMessage) message;
-                System.out.println();
                 System.out.print(generateErrorText(errorMessage.getMessage()));
-                printPrompt();
             }
             case NOTIFICATION -> {
                 NotificationMessage notificationMessage = (NotificationMessage) message;
-                System.out.println();
                 System.out.print(generateResponseText(notificationMessage.getMessage()));
-                printPrompt();
             }
         }
+        printPrompt();
     }
 
 }

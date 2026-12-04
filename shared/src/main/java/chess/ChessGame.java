@@ -102,15 +102,6 @@ public class ChessGame {
         teamTurn = (teamTurn == TeamColor.WHITE)
                 ? TeamColor.BLACK
                 : TeamColor.WHITE;
-//        if(resignationColor == null && board.getPiece(startingPosition) != null && board.getPiece(startingPosition).getTeamColor() == teamTurn && possibleMoves.contains(move)) {
-//            movePiece(move);
-//            teamTurn = (teamTurn == TeamColor.WHITE)
-//                    ? TeamColor.BLACK
-//                    : TeamColor.WHITE;
-//        }
-//        else {
-//            throw new InvalidMoveException("Invalid Move");
-//        }
     }
 
     /**

@@ -4,57 +4,47 @@ import chess.ChessBoard;
 import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
+import client.exception.ResponseException;
 
 import static ui.EscapeSequences.*;
 
 public class BoardRenderer {
+    private final int BOARD_SIZE = 8;
+    private final String COLUMNS = "abcdefgh";
 
-    public void render(ChessBoard board, ChessGame.TeamColor perspective, String whiteUsername, String blackUsername) {
+    public String render(ChessBoard board, ChessGame.TeamColor perspective, String whiteUsername, String blackUsername) {
+        StringBuilder builder = new StringBuilder();
         ChessGame.TeamColor oppositePerspective = (perspective == ChessGame.TeamColor.WHITE)
                 ? ChessGame.TeamColor.BLACK
                 : ChessGame.TeamColor.WHITE;
-        String[][] generatedBoard = generateBoard(board);
-        displayUsername(whiteUsername, blackUsername, oppositePerspective);
-        System.out.println();
-        printColumnLabel(perspective);
-        if(perspective == ChessGame.TeamColor.WHITE) {
-            for(int i = generatedBoard.length - 1; i >= 0; i--) {
-                System.out.print(SET_BG_COLOR_DARK_GREY + EM_SPACE + (i + 1) + " " + RESET_BG_COLOR);
-                for(int j = 0; j < generatedBoard[i].length; j++) {
-                    System.out.print(generatedBoard[i][j]);
-                }
-                System.out.println(SET_BG_COLOR_DARK_GREY + " " + (i + 1) + EM_SPACE + RESET_BG_COLOR);
+        builder.append(getDisplayUsername(whiteUsername, blackUsername, oppositePerspective))
+                .append(System.lineSeparator())
+                .append(getColumnLabel(perspective));
+        boolean isLightSquare = false;
+        for(int i = 0; i < BOARD_SIZE; i++) {
+            isLightSquare = !isLightSquare;
+            int rowIndex = (perspective == ChessGame.TeamColor.WHITE) ? 8 - i : i + 1;
+            builder.append(SET_BG_COLOR_DARK_GREY).append(EM_SPACE).append(rowIndex).append(" ").append(RESET_BG_COLOR);
+            for(int j = 0; j < BOARD_SIZE; j++) {
+                int colIndex = (perspective == ChessGame.TeamColor.WHITE) ? j + 1 : 8 - j;
+                ChessPosition currentPos = new ChessPosition(rowIndex, colIndex);
+                builder.append(getBackground(isLightSquare))
+                        .append(getDisplayPiece(board.getPiece(currentPos)))
+                        .append(RESET_BG_COLOR);
+                isLightSquare = !isLightSquare;
             }
+            builder.append(SET_BG_COLOR_DARK_GREY).append(" ").append(rowIndex).append(EM_SPACE).append(RESET_BG_COLOR).append(System.lineSeparator());
         }
-        else {
-            for (int i = 0; i < generatedBoard.length; i++) {
-                System.out.print(SET_BG_COLOR_DARK_GREY + EM_SPACE + (i + 1) + " " + RESET_BG_COLOR);
-                for (int j = generatedBoard[i].length - 1; j >= 0; j--) {
-                    System.out.print(generatedBoard[i][j]);
-                }
-                System.out.println(SET_BG_COLOR_DARK_GREY + " " + (i + 1) + EM_SPACE + RESET_BG_COLOR);
-            }
-        }
-        printColumnLabel(perspective);
-        displayUsername(whiteUsername, blackUsername, perspective);
+        builder.append(getColumnLabel(perspective))
+                .append(getDisplayUsername(whiteUsername, blackUsername, perspective));
+        return builder.toString();
     }
-    private String[][] generateBoard(ChessBoard board) {
-        String[][] generatedBoard = new String[8][8];
-        boolean isWhiteSquare = true;
-        for(int i = 0; i < generatedBoard.length; i++) {
-            isWhiteSquare = !isWhiteSquare;
-            for(int j = 0; j < generatedBoard[i].length; j++) {
-                ChessPosition currentPos = new ChessPosition(i + 1, j + 1);
-                generatedBoard[i][j] = getBackground(isWhiteSquare) + getPiece(board.getPiece(currentPos)) + RESET_BG_COLOR;
-                isWhiteSquare = !isWhiteSquare;
-            }
-        }
-        return generatedBoard;
-    }
+
     private String getBackground(boolean isWhiteSquare) {
         return (isWhiteSquare) ? SET_BG_COLOR_TAN : SET_BG_COLOR_DARK_GREEN;
     }
-    private String getPiece(ChessPiece piece) {
+
+    private String getDisplayPiece(ChessPiece piece) {
         String square;
         if(piece != null) {
             String color = (piece.getTeamColor() == ChessGame.TeamColor.WHITE)
@@ -74,22 +64,21 @@ public class BoardRenderer {
         }
         return square;
     }
-    private void printColumnLabel(ChessGame.TeamColor color) {
-        System.out.print(SET_BG_COLOR_DARK_GREY + EMPTY);
-        if(color == ChessGame.TeamColor.WHITE) {
-            for(int i = 0; i < 8; i++) {
-                System.out.print(" " + (char)(97 + i) + EM_SPACE);
-            }
+
+    private String getColumnLabel(ChessGame.TeamColor perspective) {
+        StringBuilder builder = new StringBuilder();
+        builder.append(SET_BG_COLOR_DARK_GREY).append(EMPTY);
+        for (int i = 0; i < BOARD_SIZE; i++) {
+            int columnIndex = (perspective == ChessGame.TeamColor.WHITE)
+                    ? i
+                    : BOARD_SIZE - 1 - i;
+            builder.append(" ").append(COLUMNS.charAt(columnIndex)).append(EM_SPACE);
         }
-        else {
-            for(int i = 7; i >= 0; i--) {
-                System.out.print(" " + (char)(97 + i) + EM_SPACE);
-            }
-        }
-        System.out.println(EMPTY + RESET_BG_COLOR);
+        builder.append(EMPTY).append(RESET_BG_COLOR).append(System.lineSeparator());
+        return  builder.toString();
     }
 
-    private void displayUsername(String whiteUsername, String blackUsername, ChessGame.TeamColor playerColor) {
+    private String getDisplayUsername(String whiteUsername, String blackUsername, ChessGame.TeamColor playerColor) {
         String username = (playerColor == ChessGame.TeamColor.WHITE)
                 ? whiteUsername
                 :blackUsername;
@@ -99,6 +88,14 @@ public class BoardRenderer {
         String displayPlayerColor = (playerColor == ChessGame.TeamColor.WHITE)
                 ? "White player: "
                 : "Black player: ";
-        System.out.print(SET_TEXT_COLOR_MAGENTA + displayPlayerColor + displayUsername + RESET_TEXT_COLOR);
+        return SET_TEXT_COLOR_MAGENTA + displayPlayerColor + displayUsername + RESET_TEXT_COLOR;
+    }
+
+    public String highlightMoves(ChessBoard board, ChessGame.TeamColor perspective, String whiteUsername,
+                                 String blackUsername, ChessPosition startingPos) throws ResponseException {
+        if(board.getPiece(startingPos) == null) {
+            throw new ResponseException(ResponseException.Code.ClientError, "No piece on requested square");
+        }
+        return "";
     }
 }

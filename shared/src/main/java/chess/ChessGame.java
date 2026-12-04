@@ -21,6 +21,13 @@ public class ChessGame {
         teamTurn = TeamColor.WHITE;
         resignationColor = null;
     }
+
+    public ChessGame(ChessBoard board) {
+        this.board = board;
+        teamTurn = TeamColor.WHITE;
+        resignationColor = null;
+    }
+
     public ChessGame(ChessGame other) {
         this.board = new ChessBoard(other.board);
         this.teamTurn = other.teamTurn;

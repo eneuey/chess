@@ -1,10 +1,9 @@
 package client;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessPiece;
-import chess.ChessPosition;
+import chess.*;
 import client.exception.ResponseException;
+
+import java.util.Collection;
 
 import static ui.EscapeSequences.*;
 
@@ -28,7 +27,7 @@ public class BoardRenderer {
             for(int j = 0; j < BOARD_SIZE; j++) {
                 int colIndex = (perspective == ChessGame.TeamColor.WHITE) ? j + 1 : 8 - j;
                 ChessPosition currentPos = new ChessPosition(rowIndex, colIndex);
-                builder.append(getBackground(isLightSquare))
+                builder.append(getBackground(isLightSquare, false))
                         .append(getDisplayPiece(board.getPiece(currentPos)))
                         .append(RESET_BG_COLOR);
                 isLightSquare = !isLightSquare;
@@ -40,7 +39,10 @@ public class BoardRenderer {
         return builder.toString();
     }
 
-    private String getBackground(boolean isWhiteSquare) {
+    private String getBackground(boolean isWhiteSquare, boolean isHighlighted) {
+        if(isHighlighted) {
+            return (isWhiteSquare) ? SET_BG_COLOR_YELLOW : SET_BG_COLOR_GREEN;
+        }
         return (isWhiteSquare) ? SET_BG_COLOR_TAN : SET_BG_COLOR_DARK_GREEN;
     }
 
@@ -96,6 +98,42 @@ public class BoardRenderer {
         if(board.getPiece(startingPos) == null) {
             throw new ResponseException(ResponseException.Code.ClientError, "No piece on requested square");
         }
-        return "";
+        ChessGame tempGame = new ChessGame(board);
+        Collection<ChessMove> validMoves = tempGame.validMoves(startingPos);
+
+        StringBuilder builder = new StringBuilder();
+        ChessGame.TeamColor oppositePerspective = (perspective == ChessGame.TeamColor.WHITE)
+                ? ChessGame.TeamColor.BLACK
+                : ChessGame.TeamColor.WHITE;
+        builder.append(getDisplayUsername(whiteUsername, blackUsername, oppositePerspective))
+                .append(System.lineSeparator())
+                .append(getColumnLabel(perspective));
+        boolean isLightSquare = false;
+        for(int i = 0; i < BOARD_SIZE; i++) {
+            isLightSquare = !isLightSquare;
+            int rowIndex = (perspective == ChessGame.TeamColor.WHITE) ? 8 - i : i + 1;
+            builder.append(SET_BG_COLOR_DARK_GREY).append(EM_SPACE).append(rowIndex).append(" ").append(RESET_BG_COLOR);
+            for(int j = 0; j < BOARD_SIZE; j++) {
+                int colIndex = (perspective == ChessGame.TeamColor.WHITE) ? j + 1 : 8 - j;
+                ChessPosition currentPos = new ChessPosition(rowIndex, colIndex);
+                boolean isHighlighted = isHighlighted(currentPos, validMoves);
+                builder.append(getBackground(isLightSquare, isHighlighted));
+                builder.append(getDisplayPiece(board.getPiece(currentPos))).append(RESET_BG_COLOR);
+                isLightSquare = !isLightSquare;
+            }
+            builder.append(SET_BG_COLOR_DARK_GREY).append(" ").append(rowIndex).append(EM_SPACE).append(RESET_BG_COLOR).append(System.lineSeparator());
+        }
+        builder.append(getColumnLabel(perspective))
+                .append(getDisplayUsername(whiteUsername, blackUsername, perspective));
+        return builder.toString();
+    }
+
+    private boolean isHighlighted(ChessPosition currentPos, Collection<ChessMove> validMoves) {
+        for(ChessMove move : validMoves) {
+            if(move.getEndPosition().equals(currentPos)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

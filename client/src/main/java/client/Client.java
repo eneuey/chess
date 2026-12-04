@@ -214,10 +214,16 @@ public class Client implements ServerMessageObserver {
     private String highlightMoves(String... params) {
         if(params.length == 1) {
             ChessPosition startingPos = getChessPosition(params[0]);
-            if(board == null || opponentUsername == null || playerColor == null) {
+            if(board == null || playerUsername == null || playerColor == null) {
                 throw new ResponseException(ResponseException.Code.ClientError, "Error: Cannot fetch board");
             }
-            return renderer.highlightMoves(board, playerColor, playerUsername, opponentUsername, startingPos);
+            String whitePlayer = (playerColor == ChessGame.TeamColor.WHITE)
+                    ? playerUsername
+                    : opponentUsername;
+            String blackPlayer = (playerColor == ChessGame.TeamColor.WHITE)
+                    ? opponentUsername
+                    :playerUsername;
+            return renderer.highlightMoves(board, playerColor, whitePlayer, blackPlayer, startingPos);
         }
         throw new ResponseException(ResponseException.Code.ClientError, "Expected: highlight <starting square>");
     }
@@ -332,8 +338,8 @@ public class Client implements ServerMessageObserver {
                 LoadGameMessage loadGameMessage = (LoadGameMessage) message;
                 board = loadGameMessage.getGame().getBoard();
                 opponentUsername = (loadGameMessage.getPerspective() == ChessGame.TeamColor.WHITE)
-                        ? loadGameMessage.getWhiteUsername()
-                        : loadGameMessage.getBlackUsername();
+                        ? loadGameMessage.getBlackUsername()
+                        : loadGameMessage.getWhiteUsername();
                 System.out.print(renderer.render(loadGameMessage.getGame().getBoard(), loadGameMessage.getPerspective(),
                         loadGameMessage.getWhiteUsername(), loadGameMessage.getBlackUsername()));
             }
